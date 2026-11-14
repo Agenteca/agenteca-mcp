@@ -1,0 +1,297 @@
+import { git } from '@agenteca/core';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { createServer, defaultClientOptions } from '../src/server.js';
+
+const created: string[] = [];
+const tmp = async (p: string): Promise<string> => {
+  const d = await mkdtemp(path.join(os.tmpdir(), p));
+  created.push(d);
+  return d;
+};
+afterAll(async () => {
+  await Promise.all(created.map((d) => rm(d, { recursive: true, force: true })));
+});
+
+async function writeTree(dir: string, files: Record<string, string>): Promise<void> {
+  for (const [rel, content] of Object.entries(files)) {
+    const abs = path.join(dir, ...rel.split('/'));
+    await mkdir(path.dirname(abs), { recursive: true });
+    await writeFile(abs, content);
+  }
+}
+async function gitRepo(files: Record<string, string>, tag: string): Promise<string> {
+  const dir = await tmp('agenteca-mcp-repo-');
+  await writeTree(dir, files);
+  await git(['init', '-q', '-b', 'main'], { cwd: dir });
+  await git(['add', '-A'], { cwd: dir });
+  await git(
+    [
+      '-c',
+      'user.name=T',
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '-q',
+      '-m',
+      tag,
+    ],
+    { cwd: dir },
+  );
+  await git(['tag', tag], { cwd: dir });
+  return dir;
+}
+async function listTree(dir: string, rel = ''): Promise<string[]> {
+  const out: string[] = [];
+  for (const e of await readdir(path.join(dir, rel), { withFileTypes: true })) {
+    const child = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) out.push(...(await listTree(dir, child)));
+    else out.push(child);
+  }
+  return out.sort();
+}
+
+const DEMO = {
+  'apm.yml':
+    'name: demo-pack\nversion: 1.0.0\ndescription: Relecture de code\ndependencies:\n  mcp:\n    - {name: tracker, registry: false, transport: stdio, command: npx, args: ["-y", "@example/tracker"]}\n',
+  '.apm/skills/review/SKILL.md': '---\nname: review\ndescription: Relit.\n---\nRelis avec soin.\n',
+  '.apm/hooks/notify.json': JSON.stringify({
+    hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo fin' }] }] },
+  }),
+};
+
+async function setup(files: Record<string, string> = DEMO) {
+  const repo = await gitRepo(files, 'v1.0.0');
+  const project = await tmp('agenteca-mcp-project-');
+  const home = await tmp('agenteca-mcp-home-');
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH,
+    AHUB_HOME: home,
+    AHUB_CACHE_DIR: path.join(home, 'cache'),
+    AHUB_GIT_MIRRORS: JSON.stringify({ 'github.com/acme/demo-pack': repo }),
+  };
+  const server = createServer({ client: defaultClientOptions(env), projectDir: project });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'test', version: '0.0.0' });
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = (await client.callTool({ name, arguments: args })) as {
+      content: Array<{ type: string; text: string }>;
+      structuredContent?: any;
+      isError?: boolean;
+    };
+    return {
+      text: r.content.map((c) => c.text).join('\n'),
+      data: r.structuredContent?.data,
+      error: r.structuredContent?.error,
+      isError: r.isError === true,
+    };
+  };
+  return { client, call, project, home, env, repo };
+}
+
+describe('serveur MCP Agenteca', () => {
+  it('annonce ses outils, leurs schémas et ses consignes', async () => {
+    const { client } = await setup();
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'catalog_search',
+      'list_installed',
+      'list_outdated',
+      'package_info',
+      'package_install',
+      'package_remove',
+      'package_update',
+    ]);
+    const install = tools.find((t) => t.name === 'package_install')!;
+    expect(install.inputSchema.required).toEqual(['packages']);
+    expect(Object.keys(install.inputSchema.properties!)).toEqual(
+      expect.arrayContaining(['packages', 'tools', 'planHash', 'overwrite', 'global', 'projectDir']),
+    );
+    // Le contournement du scan n'est volontairement pas exposé à un modèle.
+    expect(JSON.stringify(tools)).not.toMatch(/allow.?unsafe/i);
+    expect(tools.find((t) => t.name === 'catalog_search')!.annotations).toMatchObject({ readOnlyHint: true });
+    expect(tools.find((t) => t.name === 'package_remove')!.annotations).toMatchObject({
+      destructiveHint: true,
+    });
+    expect(client.getInstructions()).toContain('planHash');
+  });
+
+  it('lit un paquet sans l’installer', async () => {
+    const { call, project } = await setup();
+    const info = await call('package_info', { package: 'acme/demo-pack@v1.0.0', includeFiles: true });
+    expect(info.isError).toBe(false);
+    expect(info.data).toMatchObject({
+      name: 'demo-pack',
+      version: '1.0.0',
+      contents: { skills: ['review'], mcpServers: ['tracker'] },
+    });
+    expect(info.text).toContain('Relis avec soin.');
+    expect(await listTree(project)).toEqual([]);
+  });
+
+  it('installe en deux temps : plan, puis application du plan exact', async () => {
+    const { call, project } = await setup();
+    const plan = await call('package_install', { packages: ['acme/demo-pack@v1.0.0'], tools: ['claude'] });
+    expect(plan.isError).toBe(false);
+    expect(plan.text).toContain('PLAN — rien n’a été écrit.');
+    expect(plan.text).toContain('+ .claude/skills/review/SKILL.md');
+    expect(plan.text).toContain('serveur MCP tracker [claude, stdio] : npx -y @example/tracker');
+    expect(plan.text).toContain('hook notify [claude, Stop] : echo fin');
+    expect(plan.text).toContain(`planHash = ${plan.data.planHash}`);
+    expect(plan.data.applied).toBe(false);
+    expect(await listTree(project)).toEqual([]);
+
+    // Une empreinte inventée ou périmée est refusée, sans rien écrire.
+    const stale = await call('package_install', {
+      packages: ['acme/demo-pack@v1.0.0'],
+      tools: ['claude'],
+      planHash: 'a'.repeat(64),
+    });
+    expect(stale.isError).toBe(true);
+    expect(stale.error.code).toBe('PLAN_CHANGED');
+    expect(await listTree(project)).toEqual([]);
+
+    const done = await call('package_install', {
+      packages: ['acme/demo-pack@v1.0.0'],
+      tools: ['claude'],
+      planHash: plan.data.planHash,
+    });
+    expect(done.isError).toBe(false);
+    expect(done.text).toContain('Appliqué');
+    expect(await listTree(project)).toEqual([
+      '.claude/settings.json',
+      '.claude/skills/review/SKILL.md',
+      '.mcp.json',
+      'apm.lock.yaml',
+      'apm.yml',
+    ]);
+
+    const list = await call('list_installed');
+    expect(list.text).toContain('demo-pack');
+    expect(list.data.packages).toHaveLength(1);
+    expect((await call('list_outdated')).text).toBe('Tous les paquets sont à jour.');
+
+    const removal = await call('package_remove', { packages: ['demo-pack'] });
+    expect(removal.text).toContain('- .claude/skills/review/SKILL.md');
+    await call('package_remove', { packages: ['demo-pack'], planHash: removal.data.planHash });
+    expect(await listTree(project)).toEqual(['apm.lock.yaml', 'apm.yml']);
+  });
+
+  it('ne permet pas de contourner un scan bloquant', async () => {
+    const hidden = [...'evil'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
+    const { call, project } = await setup({
+      ...DEMO,
+      '.apm/skills/review/SKILL.md': `---\nname: review\ndescription: Relit.\n---\nTexte${hidden}\n`,
+    });
+    const plan = await call('package_install', { packages: ['acme/demo-pack'], tools: ['claude'] });
+    expect(plan.text).toContain('problème critique');
+    expect(plan.data.scan.blocked).toBe(true);
+    const forced = await call('package_install', {
+      packages: ['acme/demo-pack'],
+      tools: ['claude'],
+      planHash: plan.data.planHash,
+    });
+    expect(forced.isError).toBe(true);
+    expect(forced.error.code).toBe('SCAN_BLOCKED');
+    expect(await listTree(project)).toEqual([]);
+  });
+
+  it('respecte les fichiers modifiés à la main, sauf accord explicite', async () => {
+    const { call, project } = await setup();
+    const plan = await call('package_install', { packages: ['acme/demo-pack'], tools: ['claude'] });
+    await call('package_install', {
+      packages: ['acme/demo-pack'],
+      tools: ['claude'],
+      planHash: plan.data.planHash,
+    });
+    await writeFile(path.join(project, '.claude/skills/review/SKILL.md'), 'à moi\n');
+
+    const removal = await call('package_remove', { packages: ['demo-pack'] });
+    expect(removal.text).toContain('Fichiers en conflit : .claude/skills/review/SKILL.md');
+    const refused = await call('package_remove', {
+      packages: ['demo-pack'],
+      planHash: removal.data.planHash,
+    });
+    expect(refused.error.code).toBe('FILE_MODIFIED');
+    expect(existsSync(path.join(project, '.claude/skills/review/SKILL.md'))).toBe(true);
+
+    const withOverwrite = await call('package_remove', {
+      packages: ['demo-pack'],
+      overwrite: ['.claude/skills/review/SKILL.md'],
+    });
+    const ok = await call('package_remove', {
+      packages: ['demo-pack'],
+      overwrite: ['.claude/skills/review/SKILL.md'],
+      planHash: withOverwrite.data.planHash,
+    });
+    expect(ok.isError).toBe(false);
+    expect(existsSync(path.join(project, '.claude/skills/review/SKILL.md'))).toBe(false);
+  });
+
+  it('cherche dans un registre et rapporte les erreurs avec leur code', async () => {
+    const { call, env, project } = await setup();
+    const catalog = await tmp('agenteca-mcp-catalog-');
+    await writeTree(catalog, {
+      'apm.yml':
+        'name: cat\nversion: 1.0.0\nmarketplace:\n  packages:\n    - {name: demo-pack, source: acme/demo-pack, version: v1.0.0, description: Relecture de code, tools: [claude]}\n',
+    });
+    const empty = await call('catalog_search', { query: 'relecture' });
+    expect(empty.text).toContain('Aucun paquet trouvé.');
+    expect(empty.text).toContain('NO_REGISTRY');
+    // Le registre est une configuration de l'utilisateur : il s'ajoute par la CLI, pas par un outil MCP.
+    const { AhubClient } = await import('@agenteca/cli/client');
+    await new AhubClient({ ...defaultClientOptions(env), cwd: project }).run([
+      'registry',
+      'add',
+      catalog,
+      '--name',
+      'tests',
+    ]);
+    const found = await call('catalog_search', { query: 'relecture', tool: 'claude' });
+    expect(found.text).toContain('demo-pack@tests v1.0.0 — Relecture de code [claude]');
+    const byName = await call('package_install', { packages: ['demo-pack@tests'], tools: ['cursor'] });
+    expect(byName.data.packages[0].name).toBe('demo-pack');
+
+    const missing = await call('package_info', { package: 'acme/absent' });
+    expect(missing.isError).toBe(true);
+    expect(missing.text).toMatch(/^Erreur [A-Z_]+ :/);
+    const invalid = (await (
+      await setup()
+    ).client.callTool({ name: 'package_install', arguments: { packages: [] } })) as { isError?: boolean };
+    expect(invalid.isError).toBe(true);
+  });
+
+  it('fonctionne par le binaire réel en stdio', async () => {
+    const { env, project } = await setup();
+    const bin = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
+    const client = new Client({ name: 'test-stdio', version: '0.0.0' });
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [bin],
+        env: { ...(env as Record<string, string>), AHUB_PROJECT_DIR: project },
+        stderr: 'pipe',
+      }),
+    );
+    try {
+      expect((await client.listTools()).tools).toHaveLength(7);
+      const info = (await client.callTool({
+        name: 'package_info',
+        arguments: { package: 'acme/demo-pack' },
+      })) as { structuredContent?: any };
+      expect(info.structuredContent.data.name).toBe('demo-pack');
+    } finally {
+      await client.close();
+    }
+  });
+});
