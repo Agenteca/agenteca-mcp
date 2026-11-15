@@ -143,10 +143,10 @@ describe('serveur MCP Agenteca', () => {
     const { call, project } = await setup();
     const plan = await call('package_install', { packages: ['acme/demo-pack@v1.0.0'], tools: ['claude'] });
     expect(plan.isError).toBe(false);
-    expect(plan.text).toContain('PLAN — rien n’a été écrit.');
+    expect(plan.text).toContain('PLAN — nothing was written.');
     expect(plan.text).toContain('+ .claude/skills/review/SKILL.md');
-    expect(plan.text).toContain('serveur MCP tracker [claude, stdio] : npx -y @example/tracker');
-    expect(plan.text).toContain('hook notify [claude, Stop] : echo fin');
+    expect(plan.text).toContain('MCP server tracker [claude, stdio]: npx -y @example/tracker');
+    expect(plan.text).toContain('hook notify [claude, Stop]: echo fin');
     expect(plan.text).toContain(`planHash = ${plan.data.planHash}`);
     expect(plan.data.applied).toBe(false);
     expect(await listTree(project)).toEqual([]);
@@ -167,7 +167,7 @@ describe('serveur MCP Agenteca', () => {
       planHash: plan.data.planHash,
     });
     expect(done.isError).toBe(false);
-    expect(done.text).toContain('Appliqué');
+    expect(done.text).toContain('Applied');
     expect(await listTree(project)).toEqual([
       '.claude/settings.json',
       '.claude/skills/review/SKILL.md',
@@ -179,7 +179,7 @@ describe('serveur MCP Agenteca', () => {
     const list = await call('list_installed');
     expect(list.text).toContain('demo-pack');
     expect(list.data.packages).toHaveLength(1);
-    expect((await call('list_outdated')).text).toBe('Tous les paquets sont à jour.');
+    expect((await call('list_outdated')).text).toBe('All packages are up to date.');
 
     const removal = await call('package_remove', { packages: ['demo-pack'] });
     expect(removal.text).toContain('- .claude/skills/review/SKILL.md');
@@ -194,7 +194,7 @@ describe('serveur MCP Agenteca', () => {
       '.apm/skills/review/SKILL.md': `---\nname: review\ndescription: Relit.\n---\nTexte${hidden}\n`,
     });
     const plan = await call('package_install', { packages: ['acme/demo-pack'], tools: ['claude'] });
-    expect(plan.text).toContain('problème critique');
+    expect(plan.text).toContain('critical problem');
     expect(plan.data.scan.blocked).toBe(true);
     const forced = await call('package_install', {
       packages: ['acme/demo-pack'],
@@ -217,7 +217,7 @@ describe('serveur MCP Agenteca', () => {
     await writeFile(path.join(project, '.claude/skills/review/SKILL.md'), 'à moi\n');
 
     const removal = await call('package_remove', { packages: ['demo-pack'] });
-    expect(removal.text).toContain('Fichiers en conflit : .claude/skills/review/SKILL.md');
+    expect(removal.text).toContain('Conflicting files: .claude/skills/review/SKILL.md');
     const refused = await call('package_remove', {
       packages: ['demo-pack'],
       planHash: removal.data.planHash,
@@ -246,7 +246,7 @@ describe('serveur MCP Agenteca', () => {
         'name: cat\nversion: 1.0.0\nmarketplace:\n  packages:\n    - {name: demo-pack, source: acme/demo-pack, version: v1.0.0, description: Relecture de code, tools: [claude]}\n',
     });
     const empty = await call('catalog_search', { query: 'relecture' });
-    expect(empty.text).toContain('Aucun paquet trouvé.');
+    expect(empty.text).toContain('No package found.');
     expect(empty.text).toContain('NO_REGISTRY');
     // Le registre est une configuration de l'utilisateur : il s'ajoute par la CLI, pas par un outil MCP.
     const { AhubClient } = await import('@agenteca/cli/client');
@@ -264,7 +264,7 @@ describe('serveur MCP Agenteca', () => {
 
     const missing = await call('package_info', { package: 'acme/absent' });
     expect(missing.isError).toBe(true);
-    expect(missing.text).toMatch(/^Erreur [A-Z_]+ :/);
+    expect(missing.text).toMatch(/^Error [A-Z_]+:/);
     const invalid = (await (
       await setup()
     ).client.callTool({ name: 'package_install', arguments: { packages: [] } })) as { isError?: boolean };

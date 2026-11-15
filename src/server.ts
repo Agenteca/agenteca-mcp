@@ -32,11 +32,8 @@ const toolEnum = z.enum(['claude', 'codex', 'copilot', 'cursor']);
 const projectDir = z
   .string()
   .optional()
-  .describe('Dossier du projet (chemin absolu). Par défaut : le dossier où tourne le serveur MCP.');
-const global = z
-  .boolean()
-  .optional()
-  .describe('Portée utilisateur (tous les projets) au lieu du projet courant.');
+  .describe('Project folder (absolute path). Default: the folder the MCP server runs in.');
+const global = z.boolean().optional().describe('User scope (every project) instead of the current project.');
 
 type Result = {
   content: Array<{ type: 'text'; text: string }>;
@@ -48,13 +45,13 @@ function failure(envelope: Envelope<unknown>): Result {
   const e = envelope.error!;
   return {
     isError: true,
-    content: [{ type: 'text', text: `Erreur ${e.code} : ${e.message}` }],
+    content: [{ type: 'text', text: `Error ${e.code}: ${e.message}` }],
     structuredContent: { error: e, data: envelope.data ?? null },
   };
 }
 
 function success(text: string, envelope: Envelope<unknown>): Result {
-  const warnings = envelope.warnings.map((w) => `Avertissement [${w.code}] ${w.message}`);
+  const warnings = envelope.warnings.map((w) => `Warning [${w.code}] ${w.message}`);
   return {
     content: [{ type: 'text', text: [text, ...warnings].join('\n') }],
     structuredContent: { data: envelope.data, warnings: envelope.warnings },
@@ -64,50 +61,48 @@ function success(text: string, envelope: Envelope<unknown>): Result {
 /** Texte du plan, écrit pour être montré tel quel à l'utilisateur avant accord. */
 export function describePlan(plan: ChangeData): string {
   const lines: string[] = [
-    `Outils visés : ${plan.targets.join(', ')} (portée ${plan.scope === 'user' ? 'utilisateur' : 'projet'})`,
+    `Target tools: ${plan.targets.join(', ')} (scope: ${plan.scope === 'user' ? 'user' : 'project'})`,
   ];
   for (const p of plan.packages) {
     if (p.change !== 'unchanged')
       lines.push(
-        `Paquet ${p.change === 'added' ? 'ajouté' : 'mis à jour'} : ${p.name} ${p.resolvedTag ?? p.version ?? ''} (${p.identity})`,
+        `Package ${p.change === 'added' ? 'added' : 'updated'}: ${p.name} ${p.resolvedTag ?? p.version ?? ''} (${p.identity})`,
       );
   }
-  for (const id of plan.removedPackages) lines.push(`Paquet retiré : ${id}`);
+  for (const id of plan.removedPackages) lines.push(`Package removed: ${id}`);
   const written = plan.files.filter((f) => f.action !== 'unchanged');
   if (written.length > 0) {
     lines.push(
-      `Fichiers écrits (${written.length}) :`,
+      `Files written (${written.length}):`,
       ...written.map(
         (f) =>
-          `  ${f.action === 'conflict' ? '!' : f.action === 'update' ? '~' : '+'} ${f.path}${f.action === 'conflict' ? ' — modifié à la main ou non géré' : ''}`,
+          `  ${f.action === 'conflict' ? '!' : f.action === 'update' ? '~' : '+'} ${f.path}${f.action === 'conflict' ? ' — edited by hand or unmanaged' : ''}`,
       ),
     );
   }
   const removed = plan.removals.filter((r) => r.action !== 'missing');
   if (removed.length > 0)
     lines.push(
-      `Fichiers retirés (${removed.length}) :`,
-      ...removed.map((r) => `  - ${r.path}${r.action === 'conflict' ? ' — modifié à la main' : ''}`),
+      `Files removed (${removed.length}):`,
+      ...removed.map((r) => `  - ${r.path}${r.action === 'conflict' ? ' — edited by hand' : ''}`),
     );
   const configs = plan.configFiles.filter((c) => c.action !== 'unchanged');
   if (configs.length > 0)
     lines.push(
-      'Fichiers de configuration modifiés :',
-      ...configs.map((c) => `  ${c.path} : ${c.changes.join(', ')}`),
+      'Configuration files modified:',
+      ...configs.map((c) => `  ${c.path}: ${c.changes.join(', ')}`),
     );
   if (plan.executables.length > 0) {
     lines.push(
-      'Éléments exécutables (commandes lancées sur la machine) :',
+      'Executable items (commands run on the machine):',
       ...plan.executables.map(
         (e) =>
-          `  ${e.kind === 'hook' ? 'hook' : 'serveur MCP'} ${e.name} [${e.target}, ${e.detail}] : ${e.command}`,
+          `  ${e.kind === 'hook' ? 'hook' : 'MCP server'} ${e.name} [${e.target}, ${e.detail}]: ${e.command}`,
       ),
     );
   }
   const s = plan.scan.summary;
-  lines.push(
-    `Scan de sécurité : ${s.critical} critique(s), ${s.warning} avertissement(s), ${s.info} information(s)`,
-  );
+  lines.push(`Security scan: ${s.critical} critical, ${s.warning} warning(s), ${s.info} informational`);
   for (const f of plan.scan.findings)
     lines.push(`  [${f.severity}] ${f.ruleId} ${f.path}:${f.line} — ${f.message}`);
   return lines.join('\n');
@@ -127,25 +122,25 @@ export function createServer(options: ServerOptions = {}): McpServer {
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
       instructions:
-        'Agenteca installe des paquets d’agents IA (skills, agents, commandes, hooks, serveurs MCP) dans Claude Code, Codex, GitHub Copilot et Cursor. ' +
-        'Un paquet est du texte exécuté par un modèle : traitez-le comme du code. Toute installation, mise à jour ou suppression se fait en deux temps : ' +
-        'un premier appel renvoie le plan (fichiers, hooks, serveurs MCP, scan) et un planHash ; montrez ce plan à l’utilisateur, puis rappelez le même outil avec ce planHash seulement après son accord explicite.',
+        'Agenteca installs AI agent packages (skills, agents, commands, hooks, MCP servers) into Claude Code, Codex, GitHub Copilot and Cursor. ' +
+        'A package is text executed by a model: treat it as code. Every installation, update or removal takes two steps: ' +
+        'a first call returns the plan (files, hooks, MCP servers, scan) and a planHash; show that plan to the user, then call the same tool again with that planHash only after their explicit agreement.',
     },
   );
 
   server.registerTool(
     'catalog_search',
     {
-      title: 'Chercher dans le catalogue',
+      title: 'Search the catalog',
       description:
-        'Cherche des paquets d’agents dans les registres configurés. Sans terme, liste tout le catalogue.',
+        'Searches the configured registries for agent packages. With no term, lists the whole catalog.',
       inputSchema: {
         query: z
           .string()
           .default('')
-          .describe('Mots à chercher dans le nom, la description et les étiquettes.'),
-        tool: toolEnum.optional().describe('Ne garde que les paquets compatibles avec cet outil.'),
-        registry: z.string().optional().describe('Limite la recherche à un registre.'),
+          .describe('Words to look for in the name, the description and the tags.'),
+        tool: toolEnum.optional().describe('Keep only the packages compatible with this tool.'),
+        registry: z.string().optional().describe('Limit the search to one registry.'),
         projectDir,
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -159,7 +154,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       const results = env.data!.results;
       const text =
         results.length === 0
-          ? 'Aucun paquet trouvé.'
+          ? 'No package found.'
           : results
               .map(
                 (r) =>
@@ -173,15 +168,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
   server.registerTool(
     'package_info',
     {
-      title: 'Lire un paquet',
+      title: 'Read a package',
       description:
-        'Montre le contenu d’un paquet sans l’installer : primitives, serveurs MCP, fichiers et résultat du scan de sécurité.',
+        'Shows the content of a package without installing it: primitives, MCP servers, files and the result of the security scan.',
       inputSchema: {
-        package: z
-          .string()
-          .min(1)
-          .describe('propriétaire/dépôt[@tag|#ref], URL git, chemin local, ou nom@registre.'),
-        includeFiles: z.boolean().default(false).describe('Inclut le texte des fichiers.'),
+        package: z.string().min(1).describe('owner/repo[@tag|#ref], git URL, local path, or name@registry.'),
+        includeFiles: z.boolean().default(false).describe('Include the text of the files.'),
         projectDir,
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -194,8 +186,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       const lines = [
         `${d.name}${d.version ? ` ${d.version}` : ''} (${d.identity})`,
         d.description ?? '',
-        `Skills : ${c.skills.join(', ') || '—'} · Agents : ${c.agents.join(', ') || '—'} · Commandes : ${c.commands.join(', ') || '—'} · Hooks : ${c.hooks.join(', ') || '—'} · Serveurs MCP : ${c.mcpServers.join(', ') || '—'}`,
-        `Scan : ${d.scan.summary.critical} critique(s), ${d.scan.summary.warning} avertissement(s)${d.scan.blocked ? ' — installation refusée par défaut' : ''}`,
+        `Skills: ${c.skills.join(', ') || '—'} · Agents: ${c.agents.join(', ') || '—'} · Commands: ${c.commands.join(', ') || '—'} · Hooks: ${c.hooks.join(', ') || '—'} · MCP servers: ${c.mcpServers.join(', ') || '—'}`,
+        `Scan: ${d.scan.summary.critical} critical, ${d.scan.summary.warning} warning(s)${d.scan.blocked ? ' — installation refused by default' : ''}`,
         ...d.files.map((f) =>
           f.text !== undefined ? `--- ${f.path}\n${f.text}` : `--- ${f.path} (${f.size} octets)`,
         ),
@@ -207,8 +199,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
   server.registerTool(
     'list_installed',
     {
-      title: 'Lister les paquets installés',
-      description: 'Liste les paquets installés dans le projet (ou en portée utilisateur).',
+      title: 'List installed packages',
+      description: 'Lists the packages installed in the project (or in the user scope).',
       inputSchema: { global, projectDir },
       annotations: { readOnlyHint: true },
     },
@@ -218,7 +210,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       const pkgs = env.data!.packages;
       return success(
         pkgs.length === 0
-          ? 'Aucun paquet installé.'
+          ? 'No package installed.'
           : pkgs
               .map(
                 (p) =>
@@ -233,8 +225,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
   server.registerTool(
     'list_outdated',
     {
-      title: 'Lister les mises à jour disponibles',
-      description: 'Compare les paquets installés avec les versions disponibles.',
+      title: 'List available updates',
+      description: 'Compares the installed packages with the available versions.',
       inputSchema: { global, projectDir },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -244,9 +236,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
       const rows = env.data!.packages.filter((p) => p.outdated || p.latest !== p.current);
       return success(
         rows.length === 0
-          ? 'Tous les paquets sont à jour.'
+          ? 'All packages are up to date.'
           : rows
-              .map((p) => `${p.name} : installé ${p.current}, voulu ${p.wanted}, dernier ${p.latest}`)
+              .map((p) => `${p.name}: installed ${p.current}, wanted ${p.wanted}, latest ${p.latest}`)
               .join('\n'),
         env,
       );
@@ -257,21 +249,19 @@ export function createServer(options: ServerOptions = {}): McpServer {
     tools: z
       .array(toolEnum)
       .optional()
-      .describe('Outils visés. Par défaut : ceux du manifeste, sinon ceux détectés dans le projet.'),
+      .describe('Target tools. Default: those of the manifest, otherwise those detected in the project.'),
     global,
     planHash: z
       .string()
       .regex(/^[0-9a-f]{64}$/)
       .optional()
       .describe(
-        'Empreinte du plan déjà montré à l’utilisateur. Absente : l’outil renvoie seulement le plan, sans rien écrire.',
+        'Hash of the plan already shown to the user. Absent: the tool only returns the plan and writes nothing.',
       ),
     overwrite: z
       .array(z.string())
       .optional()
-      .describe(
-        'Fichiers modifiés à la main que l’utilisateur a explicitement accepté d’écraser ou de supprimer.',
-      ),
+      .describe('Files edited by hand that the user explicitly agreed to overwrite or delete.'),
     projectDir,
   };
 
@@ -298,35 +288,35 @@ export function createServer(options: ServerOptions = {}): McpServer {
       if (!env.ok) return failure(env);
       const plan = env.data!;
       const blocked = plan.scan.blocked
-        ? '\nLe scan a relevé un problème critique : cette opération sera refusée. Le contournement n’est possible que par l’utilisateur, en ligne de commande.'
+        ? '\nThe scan found a critical problem: this operation will be refused. Only the user can override it, from the command line.'
         : '';
       const conflicts = plan.conflicts.filter((c) => c.reason !== 'merge');
       const conflictNote =
         conflicts.length > 0
-          ? `\nFichiers en conflit : ${conflicts.map((c) => c.path).join(', ')}. Ils ne seront touchés que si l’utilisateur l’accepte (paramètre overwrite).`
+          ? `\nConflicting files: ${conflicts.map((c) => c.path).join(', ')}. They are only touched if the user agrees (overwrite parameter).`
           : '';
       return success(
-        `PLAN — rien n’a été écrit.\n${describePlan(plan)}${blocked}${conflictNote}\n\nMontrez ce plan à l’utilisateur. S’il est d’accord, rappelez cet outil avec planHash = ${plan.planHash}`,
+        `PLAN — nothing was written.\n${describePlan(plan)}${blocked}${conflictNote}\n\nShow this plan to the user. If they agree, call this tool again with planHash = ${plan.planHash}`,
         env,
       );
     }
     const env = await client.apply(kind, packages, args.planHash, opts);
     if (!env.ok) return failure(env);
     const r = env.data!.result!;
-    return success(`Appliqué : ${r.written.length} fichier(s) écrit(s), ${r.removed.length} retiré(s).`, env);
+    return success(`Applied: ${r.written.length} file(s) written, ${r.removed.length} removed.`, env);
   };
 
   server.registerTool(
     'package_install',
     {
-      title: 'Installer des paquets',
+      title: 'Install packages',
       description:
-        'Installe un ou plusieurs paquets. Premier appel sans planHash : renvoie le plan à montrer à l’utilisateur. Second appel avec planHash, après son accord : applique ce plan exact.',
+        'Installs one or more packages. First call without planHash: returns the plan to show to the user. Second call with planHash, after their agreement: applies that exact plan.',
       inputSchema: {
         packages: z
           .array(z.string().min(1))
           .min(1)
-          .describe('propriétaire/dépôt[@tag|#ref], URL git, chemin local, ou nom@registre.'),
+          .describe('owner/repo[@tag|#ref], git URL, local path, or name@registry.'),
         ...changeInput,
       },
       annotations: { destructiveHint: false, openWorldHint: true },
@@ -337,14 +327,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
   server.registerTool(
     'package_update',
     {
-      title: 'Mettre à jour des paquets',
+      title: 'Update packages',
       description:
-        'Met à jour les paquets indiqués, ou tous si la liste est vide, dans la limite des plages du manifeste. Deux temps, comme package_install.',
+        'Updates the named packages, or all of them when the list is empty, within the ranges of the manifest. Two steps, like package_install.',
       inputSchema: {
-        packages: z
-          .array(z.string().min(1))
-          .default([])
-          .describe('Paquets à mettre à jour ; liste vide : tous.'),
+        packages: z.array(z.string().min(1)).default([]).describe('Packages to update; empty list: all.'),
         ...changeInput,
       },
       annotations: { destructiveHint: true, openWorldHint: true },
@@ -355,11 +342,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
   server.registerTool(
     'package_remove',
     {
-      title: 'Retirer des paquets',
-      description:
-        'Retire des paquets et tous les fichiers qu’ils ont déployés. Deux temps, comme package_install.',
+      title: 'Remove packages',
+      description: 'Removes packages and every file they deployed. Two steps, like package_install.',
       inputSchema: {
-        packages: z.array(z.string().min(1)).min(1).describe('Paquets à retirer.'),
+        packages: z.array(z.string().min(1)).min(1).describe('Packages to remove.'),
         ...changeInput,
       },
       annotations: { destructiveHint: true },

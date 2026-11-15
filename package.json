@@ -1,7 +1,7 @@
 {
   "name": "@agenteca/mcp",
   "version": "0.1.0",
-  "description": "Serveur MCP d'Agenteca : chercher, lire, installer, mettre à jour et retirer des paquets d'agents depuis n'importe quel outil compatible MCP.",
+  "description": "Agenteca MCP server: search, read, install, update and remove agent packages from any MCP-compatible tool.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": { "node": ">=22" },
