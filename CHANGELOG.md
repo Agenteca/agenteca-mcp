@@ -1,10 +1,13 @@
-# Journal des modifications
+# Changelog
 
-## [Non publié]
+This project follows [Semantic Versioning](https://semver.org/) and the
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
+
+## [Unreleased]
 
 ## [0.1.0] - 2026-11-14
 
-### Ajouté
+### Added
 
-- Sept outils MCP au-dessus de `ahub --json` : `catalog_search`, `package_info`, `list_installed`, `list_outdated`, `package_install`, `package_update`, `package_remove`.
-- Installation, mise à jour et retrait en deux temps (`planHash`).
+- Seven MCP tools on top of `ahub --json`: `catalog_search`, `package_info`, `list_installed`, `list_outdated`, `package_install`, `package_update`, `package_remove`.
+- Two-step installation, update and removal (`planHash`).

@@ -1,69 +1,72 @@
 # @agenteca/mcp
 
-Serveur MCP local d'Agenteca. Il donne à n'importe quel outil compatible MCP (Claude Code, Codex, Copilot, Cursor…) sept outils pour chercher, lire, installer, mettre à jour et retirer des paquets d'agents.
+Local MCP server of Agenteca. It gives any MCP-compatible tool (Claude Code, Codex, Copilot, Cursor…) seven tools to search, read, install, update and remove agent packages.
 
-Il ne contient aucune logique d'installation : chaque outil appelle la CLI `ahub --json` et relaie sa réponse. Les plugins `agenteca-claude-code`, `agenteca-codex` et `agenteca-copilot` ne font que déclarer ce serveur.
+It contains no installation logic: each tool calls the `ahub --json` CLI and relays its answer. The `agenteca-claude-code`, `agenteca-codex` and `agenteca-copilot` plugins only declare this server.
 
-> État : 0.1.0, non publié sur npm. La commande `npx` ci-dessous ne fonctionnera qu'après publication.
+> Status: 0.1.0, not yet published on npm. The `npx` command below will only work once it is published.
 
 ## Configuration
 
-Transport stdio. Exemple pour un fichier `.mcp.json` :
+stdio transport. Example for a `.mcp.json` file:
 
 ```json
 {
   "mcpServers": {
-    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp"] }
+    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp@0.1.0"] }
   }
 }
 ```
 
-| Variable | Rôle |
+| Variable | Purpose |
 |---|---|
-| `AHUB_BIN` | Chemin d'un binaire `ahub` à utiliser. Par défaut, la CLI installée comme dépendance de ce paquet. |
-| `AHUB_PROJECT_DIR` | Dossier du projet. Par défaut, le dossier où le serveur est lancé. |
+| `AHUB_BIN` | Path of an `ahub` binary to use. By default, the CLI installed as a dependency of this package. |
+| `AHUB_PROJECT_DIR` | Project folder. By default, the folder the server is started in. |
+| `AHUB_LANG` | Language of the messages relayed from `ahub` (`en`, `fr`, `es`, `zh`, `hi`); otherwise `LC_ALL`, `LC_MESSAGES`, `LANG`, then English. |
 
-## Outils
+Tool titles, descriptions and instructions are in English: they are read by models, which answer the user in the user's own language.
 
-| Outil | Rôle | Écrit sur le disque |
+## Tools
+
+| Tool | Purpose | Writes to disk |
 |---|---|---|
-| `catalog_search` | Cherche dans les registres configurés | Non |
-| `package_info` | Montre le contenu d'un paquet et le résultat du scan | Non |
-| `list_installed` | Paquets installés | Non |
-| `list_outdated` | Mises à jour disponibles | Non |
-| `package_install` | Installe | En deux temps |
-| `package_update` | Met à jour | En deux temps |
-| `package_remove` | Retire | En deux temps |
+| `catalog_search` | Searches the configured registries | No |
+| `package_info` | Shows the content of a package and the result of the scan | No |
+| `list_installed` | Installed packages | No |
+| `list_outdated` | Available updates | No |
+| `package_install` | Installs | In two steps |
+| `package_update` | Updates | In two steps |
+| `package_remove` | Removes | In two steps |
 
-## Deux temps, parce qu'un modèle tient la commande
+## Two steps, because a model is at the controls
 
-Un paquet d'agents est du texte exécuté par un modèle ; ici, c'est en plus un modèle qui demande l'installation. Les trois outils qui écrivent fonctionnent donc en deux appels :
+An agent package is text executed by a model; here, on top of that, a model asks for the installation. The three tools that write therefore work in two calls:
 
-1. **Sans `planHash`** : rien n'est écrit. La réponse décrit les fichiers, les hooks, les serveurs MCP et le résultat du scan, et donne un `planHash`.
-2. **Avec ce `planHash`** : la CLI applique ce plan exact. Si le dépôt a changé entre-temps, elle refuse (`PLAN_CHANGED`).
+1. **Without `planHash`**: nothing is written. The answer describes the files, hooks, MCP servers and the result of the scan, and gives a `planHash`.
+2. **With that `planHash`**: the CLI applies that exact plan. If the repository changed in between, it refuses (`PLAN_CHANGED`).
 
-Garde-fous :
+Safeguards:
 
-- **Le scan ne se contourne pas d'ici.** L'option `--allow-unsafe` de la CLI n'est pas exposée : un paquet au contenu critique ne peut être installé que par l'utilisateur lui-même, en ligne de commande.
-- **Fichiers modifiés à la main** : refusés par défaut ; le paramètre `overwrite` nomme un par un ceux que l'utilisateur accepte de perdre.
-- **Les registres ne se configurent pas par MCP** (`ahub registry add` reste une action de l'utilisateur).
+- **The scan cannot be overridden from here.** The CLI's `--allow-unsafe` option is not exposed: a package with critical content can only be installed by the user, from the command line.
+- **Files edited by hand**: refused by default; the `overwrite` parameter names, one by one, those the user agrees to lose.
+- **Registries are not configured through MCP** (`ahub registry add` stays an action of the user).
 
-Limite à connaître : rien n'oblige techniquement le modèle à montrer le plan avant de rappeler l'outil avec le `planHash`. Les consignes du serveur le lui demandent, et l'outil appelant demande en général l'approbation de l'utilisateur à chaque appel, mais c'est cette approbation, côté client, qui fait foi.
+A limit to know: nothing technically forces the model to show the plan before calling the tool again with the `planHash`. The server's instructions ask it to, and the calling tool usually asks for the user's approval on every call, but it is that approval, on the client side, that counts.
 
-## SDK et protocole
+## SDK and protocol
 
-Construit avec `@modelcontextprotocol/sdk` 1.x. Le SDK 2.x (spécification du 28 juillet 2026, sans état) n'a pas été retenu : sa compatibilité avec les clients des quatre outils n'a pas été vérifiée. La branche 1.x n'est maintenue que jusqu'au début de 2027 : la migration est à prévoir.
+Built with `@modelcontextprotocol/sdk` 1.x. SDK 2.x (stateless specification of 28 July 2026) was not chosen: its compatibility with the clients of the four tools has not been checked. The 1.x branch is only maintained until early 2027: the migration has to be planned.
 
-Vérifié par les tests : un client MCP du SDK, en mémoire et par le binaire en stdio. Non vérifié : le branchement réel dans Claude Code, Codex, Copilot et Cursor.
+Checked by the tests: an SDK MCP client, in memory and through the binary over stdio. Not checked: actual use inside Claude Code, Codex, Copilot and Cursor.
 
-`server.json` prépare la publication sur le registre MCP officiel ; rien n'y est publié.
+`server.json` prepares publication on the official MCP registry; nothing is published there.
 
-## Développement
+## Development
 
 ```bash
 npm test
 ```
 
-## Licence
+## License
 
 Apache-2.0.
