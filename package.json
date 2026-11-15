@@ -3,15 +3,51 @@
   "version": "0.1.0",
   "description": "Agenteca MCP server: search, read, install, update and remove agent packages from any MCP-compatible tool.",
   "license": "Apache-2.0",
+  "author": "Agenteca <agenteca@proton.me>",
+  "homepage": "https://github.com/agenteca/agenteca-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/agenteca/agenteca-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai",
+    "agents",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "github-copilot",
+    "cursor"
+  ],
   "type": "module",
-  "engines": { "node": ">=22" },
-  "bin": { "agenteca-mcp": "./dist/bin.js" },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "agenteca-mcp": "./dist/bin.js"
+  },
   "main": "./dist/server.js",
   "types": "./dist/server.d.ts",
-  "exports": { ".": { "types": "./dist/server.d.ts", "default": "./dist/server.js" } },
-  "files": ["dist", "server.json", "CHANGELOG.md"],
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist",
+    "server.json",
+    "CHANGELOG.md"
+  ],
   "mcpName": "io.github.agenteca/agenteca-mcp",
-  "repository": { "type": "git", "url": "git+https://github.com/agenteca/agenteca-mcp.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agenteca/agenteca-mcp.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
