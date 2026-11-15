@@ -14,13 +14,13 @@ export const SERVER_NAME = 'agenteca';
 export const SERVER_VERSION = '0.1.0';
 
 export interface ServerOptions {
-  /** Options du client `ahub`. Par défaut : la CLI embarquée comme dépendance, ou `AHUB_BIN`. */
+  /** Options of the `ahub` client. By default: the CLI bundled as a dependency, or `AHUB_BIN`. */
   client?: AhubClientOptions;
-  /** Dossier du projet par défaut (sinon `AHUB_PROJECT_DIR`, sinon le dossier courant). */
+  /** Default project folder (otherwise `AHUB_PROJECT_DIR`, otherwise the current folder). */
   projectDir?: string;
 }
 
-/** Localise la CLI : `AHUB_BIN` s'il est défini, sinon le binaire de la dépendance @agenteca/cli. */
+/** Locates the CLI: `AHUB_BIN` if it is set, otherwise the binary of the @agenteca/cli dependency. */
 export function defaultClientOptions(env: NodeJS.ProcessEnv = process.env): AhubClientOptions {
   if (env.AHUB_BIN) return { bin: env.AHUB_BIN, env };
   const require = createRequire(import.meta.url);
@@ -58,7 +58,7 @@ function success(text: string, envelope: Envelope<unknown>): Result {
   };
 }
 
-/** Texte du plan, écrit pour être montré tel quel à l'utilisateur avant accord. */
+/** Text of the plan, written to be shown as is to the user before agreement. */
 export function describePlan(plan: ChangeData): string {
   const lines: string[] = [
     `Target tools: ${plan.targets.join(', ')} (scope: ${plan.scope === 'user' ? 'user' : 'project'})`,
@@ -109,8 +109,8 @@ export function describePlan(plan: ChangeData): string {
 }
 
 /**
- * Construit le serveur MCP. Toute la logique reste dans la CLI : chaque outil
- * appelle `ahub --json` et relaie son enveloppe.
+ * Builds the MCP server. All the logic stays in the CLI: each tool
+ * calls `ahub --json` and relays its envelope.
  */
 export function createServer(options: ServerOptions = {}): McpServer {
   const clientOptions = options.client ?? defaultClientOptions();
@@ -265,7 +265,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     projectDir,
   };
 
-  /** Deux temps : sans planHash, le plan ; avec, l'application de ce plan exact. Le scan ne peut pas être contourné d'ici. */
+  /** Two steps: without planHash, the plan; with it, the application of that exact plan. The scan cannot be overridden from here. */
   const change = async (
     kind: 'add' | 'update' | 'remove',
     packages: string[],

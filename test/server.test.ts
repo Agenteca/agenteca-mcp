@@ -100,7 +100,7 @@ async function setup(files: Record<string, string> = DEMO) {
 }
 
 describe('serveur MCP Agenteca', () => {
-  it('annonce ses outils, leurs schémas et ses consignes', async () => {
+  it('announces its tools, their schemas and its instructions', async () => {
     const { client } = await setup();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
@@ -117,7 +117,7 @@ describe('serveur MCP Agenteca', () => {
     expect(Object.keys(install.inputSchema.properties!)).toEqual(
       expect.arrayContaining(['packages', 'tools', 'planHash', 'overwrite', 'global', 'projectDir']),
     );
-    // Le contournement du scan n'est volontairement pas exposé à un modèle.
+    // Overriding the scan is deliberately not exposed to a model.
     expect(JSON.stringify(tools)).not.toMatch(/allow.?unsafe/i);
     expect(tools.find((t) => t.name === 'catalog_search')!.annotations).toMatchObject({ readOnlyHint: true });
     expect(tools.find((t) => t.name === 'package_remove')!.annotations).toMatchObject({
@@ -126,7 +126,7 @@ describe('serveur MCP Agenteca', () => {
     expect(client.getInstructions()).toContain('planHash');
   });
 
-  it('lit un paquet sans l’installer', async () => {
+  it('reads a package without installing it', async () => {
     const { call, project } = await setup();
     const info = await call('package_info', { package: 'acme/demo-pack@v1.0.0', includeFiles: true });
     expect(info.isError).toBe(false);
@@ -139,7 +139,7 @@ describe('serveur MCP Agenteca', () => {
     expect(await listTree(project)).toEqual([]);
   });
 
-  it('installe en deux temps : plan, puis application du plan exact', async () => {
+  it('installs in two steps: plan, then application of the exact plan', async () => {
     const { call, project } = await setup();
     const plan = await call('package_install', { packages: ['acme/demo-pack@v1.0.0'], tools: ['claude'] });
     expect(plan.isError).toBe(false);
@@ -151,7 +151,7 @@ describe('serveur MCP Agenteca', () => {
     expect(plan.data.applied).toBe(false);
     expect(await listTree(project)).toEqual([]);
 
-    // Une empreinte inventée ou périmée est refusée, sans rien écrire.
+    // A made-up or stale hash is refused, without writing anything.
     const stale = await call('package_install', {
       packages: ['acme/demo-pack@v1.0.0'],
       tools: ['claude'],
@@ -187,7 +187,7 @@ describe('serveur MCP Agenteca', () => {
     expect(await listTree(project)).toEqual(['apm.lock.yaml', 'apm.yml']);
   });
 
-  it('ne permet pas de contourner un scan bloquant', async () => {
+  it('does not allow overriding a blocking scan', async () => {
     const hidden = [...'evil'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
     const { call, project } = await setup({
       ...DEMO,
@@ -206,7 +206,7 @@ describe('serveur MCP Agenteca', () => {
     expect(await listTree(project)).toEqual([]);
   });
 
-  it('respecte les fichiers modifiés à la main, sauf accord explicite', async () => {
+  it('respects files edited by hand, unless explicitly agreed', async () => {
     const { call, project } = await setup();
     const plan = await call('package_install', { packages: ['acme/demo-pack'], tools: ['claude'] });
     await call('package_install', {
@@ -238,7 +238,7 @@ describe('serveur MCP Agenteca', () => {
     expect(existsSync(path.join(project, '.claude/skills/review/SKILL.md'))).toBe(false);
   });
 
-  it('cherche dans un registre et rapporte les erreurs avec leur code', async () => {
+  it('searches a registry and reports errors with their code', async () => {
     const { call, env, project } = await setup();
     const catalog = await tmp('agenteca-mcp-catalog-');
     await writeTree(catalog, {
@@ -248,7 +248,7 @@ describe('serveur MCP Agenteca', () => {
     const empty = await call('catalog_search', { query: 'relecture' });
     expect(empty.text).toContain('No package found.');
     expect(empty.text).toContain('NO_REGISTRY');
-    // Le registre est une configuration de l'utilisateur : il s'ajoute par la CLI, pas par un outil MCP.
+    // The registry is a configuration of the user: it is added through the CLI, not through an MCP tool.
     const { AhubClient } = await import('@agenteca/cli/client');
     await new AhubClient({ ...defaultClientOptions(env), cwd: project }).run([
       'registry',
@@ -271,7 +271,7 @@ describe('serveur MCP Agenteca', () => {
     expect(invalid.isError).toBe(true);
   });
 
-  it('fonctionne par le binaire réel en stdio', async () => {
+  it('works through the real binary over stdio', async () => {
     const { env, project } = await setup();
     const bin = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
     const client = new Client({ name: 'test-stdio', version: '0.0.0' });
