@@ -78,6 +78,8 @@ async function setup(files: Record<string, string> = DEMO) {
     AHUB_HOME: home,
     AHUB_CACHE_DIR: path.join(home, 'cache'),
     AHUB_GIT_MIRRORS: JSON.stringify({ 'github.com/acme/demo-pack': repo }),
+    // No network in tests: the official catalog is off.
+    AHUB_DEFAULT_REGISTRY: '',
   };
   const server = createServer({ client: defaultClientOptions(env), projectDir: project });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -258,7 +260,9 @@ describe('serveur MCP Agenteca', () => {
       'tests',
     ]);
     const found = await call('catalog_search', { query: 'relecture', tool: 'claude' });
-    expect(found.text).toContain('demo-pack@tests v1.0.0 — Relecture de code [claude]');
+    expect(found.text).toContain(
+      '**demo-pack** · v1.0.0 · Claude Code\nRelecture de code\nInstall: `demo-pack@tests`',
+    );
     const byName = await call('package_install', { packages: ['demo-pack@tests'], tools: ['cursor'] });
     expect(byName.data.packages[0].name).toBe('demo-pack');
 

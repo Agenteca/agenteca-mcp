@@ -3,6 +3,7 @@ import {
   type AhubClientOptions,
   type ChangeData,
   type Envelope,
+  type SearchResultData,
   type Tool,
 } from '@agenteca/cli/client';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -112,6 +113,28 @@ export function describePlan(plan: ChangeData): string {
  * Builds the MCP server. All the logic stays in the CLI: each tool
  * calls `ahub --json` and relays its envelope.
  */
+const TOOL_NAMES: Record<string, string> = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  copilot: 'GitHub Copilot',
+  cursor: 'Cursor',
+};
+
+/** One search result as a short Markdown card, the way the site shows it. */
+export function searchCard(r: SearchResultData): string {
+  const head = [
+    `**${r.name}**`,
+    r.version ? `v${r.version.replace(/^v/, '')}` : undefined,
+    r.tools?.length ? r.tools.map((t) => TOOL_NAMES[t] ?? t).join(', ') : undefined,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const lines = [head];
+  if (r.description) lines.push(r.description);
+  lines.push(`Install: \`${r.name}@${r.registry}\`${r.webUrl ? ` · Page: ${r.webUrl}` : ''}`);
+  return lines.join('\n');
+}
+
 export function createServer(options: ServerOptions = {}): McpServer {
   const clientOptions = options.client ?? defaultClientOptions();
   const defaultDir = options.projectDir ?? process.env.AHUB_PROJECT_DIR ?? process.cwd();
@@ -133,7 +156,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Search the catalog',
       description:
-        'Searches the configured registries for agent packages. With no term, lists the whole catalog.',
+        'Searches the Agenteca catalog (the official catalog, plus any registry the user added) for agent packages. With no term, lists the whole catalog. Each result gives the name to install (name@registry) and, for catalogs that have one, the web page of the package.',
       inputSchema: {
         query: z
           .string()
@@ -153,14 +176,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       if (!env.ok) return failure(env);
       const results = env.data!.results;
       const text =
-        results.length === 0
-          ? 'No package found.'
-          : results
-              .map(
-                (r) =>
-                  `${r.name}@${r.registry}${r.version ? ` ${r.version}` : ''} — ${r.description ?? 'pas de description'}${r.tools?.length ? ` [${r.tools.join(', ')}]` : ''}`,
-              )
-              .join('\n');
+        results.length === 0 ? 'No package found.' : results.map((r) => searchCard(r)).join('\n\n');
       return success(text, env);
     },
   );
