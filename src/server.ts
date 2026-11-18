@@ -7,12 +7,26 @@ import {
   type Tool,
 } from '@agenteca/cli/client';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.1.0';
+export const SERVER_VERSION = '0.2.0';
+
+/**
+ * Catalog shown in the conversation by hosts that support MCP Apps (extension
+ * io.modelcontextprotocol/ui): a self-contained HTML page, linked to tools by `_meta.ui.resourceUri`.
+ * Other hosts ignore it and show the text of the tools.
+ */
+export const CATALOG_APP_URI = 'ui://agenteca/catalog.html';
+export const MCP_APP_MIME_TYPE = 'text/html;profile=mcp-app';
+const appMeta = { ui: { resourceUri: CATALOG_APP_URI } };
+
+function catalogAppHtml(): string {
+  return readFileSync(new URL('../app/catalog.html', import.meta.url), 'utf8');
+}
 
 export interface ServerOptions {
   /** Options of the `ahub` client. By default: the CLI bundled as a dependency, or `AHUB_BIN`. */
@@ -151,6 +165,61 @@ export function createServer(options: ServerOptions = {}): McpServer {
     },
   );
 
+  server.registerResource(
+    'agenteca-catalog',
+    CATALOG_APP_URI,
+    {
+      title: 'Agenteca catalog',
+      description:
+        'Interactive catalog: search, read a package, see the plan of an installation and apply it.',
+      mimeType: MCP_APP_MIME_TYPE,
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: MCP_APP_MIME_TYPE,
+          text: catalogAppHtml(),
+          // No network access needed: everything goes through the tools of this server.
+          _meta: { ui: { prefersBorder: true } },
+        },
+      ],
+    }),
+  );
+
+  const searchCatalog = async (args: {
+    query: string;
+    tool?: Tool | undefined;
+    registry?: string | undefined;
+    projectDir?: string | undefined;
+  }): Promise<Result> => {
+    const env = await clientFor(args.projectDir).search(args.query, {
+      ...(args.tool ? { tool: args.tool } : {}),
+      ...(args.registry ? { registry: args.registry } : {}),
+    });
+    if (!env.ok) return failure(env);
+    const results = env.data!.results;
+    const text = results.length === 0 ? 'No package found.' : results.map((r) => searchCard(r)).join('\n\n');
+    return success(text, env);
+  };
+
+  server.registerTool(
+    'catalog_browse',
+    {
+      title: 'Browse the catalog',
+      description:
+        'Opens the Agenteca catalog for the user to browse: in hosts that show MCP Apps, an interactive view in the conversation (search, filters by tool, package content, install with a plan to approve); elsewhere, the same list as catalog_search. Use it when the user wants to look around rather than for one precise package.',
+      inputSchema: {
+        query: z.string().default('').describe('Words to start the search with (empty: the whole catalog).'),
+        tool: toolEnum.optional().describe('Keep only the packages compatible with this tool.'),
+        projectDir,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+      _meta: appMeta,
+    },
+    (args) => searchCatalog(args),
+  );
+
   server.registerTool(
     'catalog_search',
     {
@@ -168,17 +237,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async ({ query, tool, registry, projectDir: dir }) => {
-      const env = await clientFor(dir).search(query, {
-        ...(tool ? { tool } : {}),
-        ...(registry ? { registry } : {}),
-      });
-      if (!env.ok) return failure(env);
-      const results = env.data!.results;
-      const text =
-        results.length === 0 ? 'No package found.' : results.map((r) => searchCard(r)).join('\n\n');
-      return success(text, env);
-    },
+    ({ query, tool, registry, projectDir: dir }) => searchCatalog({ query, tool, registry, projectDir: dir }),
   );
 
   server.registerTool(
@@ -193,6 +252,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         projectDir,
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
+      _meta: appMeta,
     },
     async ({ package: pkg, includeFiles, projectDir: dir }) => {
       const env = await clientFor(dir).info(pkg, { files: includeFiles });
@@ -336,6 +396,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         ...changeInput,
       },
       annotations: { destructiveHint: false, openWorldHint: true },
+      _meta: appMeta,
     },
     ({ packages, ...args }) => change('add', packages, args),
   );
@@ -351,6 +412,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         ...changeInput,
       },
       annotations: { destructiveHint: true, openWorldHint: true },
+      _meta: appMeta,
     },
     ({ packages, ...args }) => change('update', packages, args),
   );
@@ -365,6 +427,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         ...changeInput,
       },
       annotations: { destructiveHint: true },
+      _meta: appMeta,
     },
     ({ packages, ...args }) => change('remove', packages, args),
   );

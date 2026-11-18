@@ -106,6 +106,7 @@ describe('serveur MCP Agenteca', () => {
     const { client } = await setup();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'catalog_browse',
       'catalog_search',
       'list_installed',
       'list_outdated',
@@ -288,7 +289,7 @@ describe('serveur MCP Agenteca', () => {
       }),
     );
     try {
-      expect((await client.listTools()).tools).toHaveLength(7);
+      expect((await client.listTools()).tools).toHaveLength(8);
       const info = (await client.callTool({
         name: 'package_info',
         arguments: { package: 'acme/demo-pack' },

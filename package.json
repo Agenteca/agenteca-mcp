@@ -1,6 +1,6 @@
 {
   "name": "@agenteca/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Agenteca MCP server: search, read, install, update and remove agent packages from any MCP-compatible tool.",
   "license": "Apache-2.0",
   "author": "Agenteca <agenteca@proton.me>",
@@ -37,6 +37,7 @@
   },
   "files": [
     "dist",
+    "app",
     "server.json",
     "CHANGELOG.md"
   ],
@@ -63,8 +64,10 @@
   "devDependencies": {
     "@agenteca/core": "^0.1.0",
     "@eslint/js": "^9.17.0",
+    "@types/jsdom": "^21.1.7",
     "@types/node": "^22.10.0",
     "eslint": "^9.17.0",
+    "jsdom": "^25.0.1",
     "prettier": "^3.4.2",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.0",

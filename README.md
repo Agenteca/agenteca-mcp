@@ -30,7 +30,8 @@ Tool titles, descriptions and instructions are in English: they are read by mode
 
 | Tool | Purpose | Writes to disk |
 |---|---|---|
-| `catalog_search` | Searches the configured registries | No |
+| `catalog_browse` | Opens the catalog for the user to browse (interactive view where the host supports it, see below) | No |
+| `catalog_search` | Searches the official catalog and the registries the user added | No |
 | `package_info` | Shows the content of a package and the result of the scan | No |
 | `list_installed` | Installed packages | No |
 | `list_outdated` | Available updates | No |
@@ -52,6 +53,17 @@ Safeguards:
 - **Registries are not configured through MCP** (`ahub registry add` stays an action of the user).
 
 A limit to know: nothing technically forces the model to show the plan before calling the tool again with the `planHash`. The server's instructions ask it to, and the calling tool usually asks for the user's approval on every call, but it is that approval, on the client side, that counts.
+
+## The catalog in the conversation (MCP Apps)
+
+In hosts that support the MCP Apps extension (`io.modelcontextprotocol/ui`, protocol 2026-01-26; among them Claude on the web and desktop, ChatGPT, GitHub Copilot in VS Code and Cursor, according to the extension's documentation), `catalog_browse`, `package_info` and the three tools that write are shown with an interactive view of the catalog, in the look of the catalog site: search and filters by tool, cards, the content of a package, then the plan of an installation.
+
+- The view is the resource `ui://agenteca/catalog.html` (`text/html;profile=mcp-app`), a single file with no external resource and no network access: it only calls the tools of this server, through the host.
+- A plan the **user** asks for from the view gets an "Apply this plan" button: clicking it is the user's agreement, and the view sends that exact `planHash`. A plan opened **by the model** is only shown: applying it stays with the model, after the user's answer.
+- Every text from a package is written as text, never as HTML. The view follows the theme and the language of the host (English, French, Spanish, Chinese, Hindi).
+- Hosts without the extension ignore the view and show the text of the tools, as before.
+
+Checked by the tests: the declaration of the resource and of the links, and the view in a simulated host (handshake, catalog, plan then application, plan opened by the model, link to the catalog site). Not checked: inside a real host.
 
 ## SDK and protocol
 

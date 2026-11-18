@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenteca</title>
+<!--
+  Agenteca catalog as an MCP App (extension io.modelcontextprotocol/ui, protocol 2026-01-26).
+  The host shows this page in a sandboxed frame next to the conversation. It talks to the host
+  with JSON-RPC over postMessage: it receives the result of the tool that opened it, and calls the
+  Agenteca tools (search, read a package, plan then apply an installation) through the host.
+  Nothing from a package is ever written as HTML: every text goes through textContent.
+-->
+<style>
+:root {
+  --bg: var(--color-background-primary, #ffffff);
+  --surface: var(--color-background-secondary, #f5f6fb);
+  --text: var(--color-text-primary, #0e1020);
+  --muted: var(--color-text-secondary, #555a70);
+  --line: var(--color-border-primary, #e3e5ef);
+  --accent: #5646ff;
+  --accent-text: #ffffff;
+  --accent-soft: #eeecff;
+  --ok: #0f6e3f;
+  --warn: #8a4b00;
+  --danger: #b4232f;
+  --claude: #d0663f; --codex: #10a37f; --copilot: #8250df; --cursor: #2d2d2d;
+  --sans: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: var(--color-background-primary, #131526);
+  --surface: var(--color-background-secondary, #191c30);
+  --text: var(--color-text-primary, #eceeff);
+  --muted: var(--color-text-secondary, #a7abc8);
+  --line: var(--color-border-primary, #272b45);
+  --accent: #9a91ff; --accent-text: #0b0c14; --accent-soft: rgba(154, 145, 255, .18);
+  --ok: #6fdba5; --warn: #f5b062; --danger: #ff8f9a; --cursor: #d0d0d0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+#app { padding: 14px; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.brand { display: inline-flex; gap: 8px; align-items: center; font-weight: 750; margin-right: auto; }
+.mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, #5646ff, #e8603f); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.search { flex: 1 1 220px; height: 34px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
+.pill { height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: transparent; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.pill[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
+.dot.claude { background: var(--claude); } .dot.codex { background: var(--codex); } .dot.copilot { background: var(--copilot); } .dot.cursor { background: var(--cursor); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); height: 100%; }
+.card:hover { border-color: var(--accent); }
+.top { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; flex: none; }
+.icon.large { width: 52px; height: 52px; border-radius: 14px; font-size: 18px; }
+.name { font-weight: 700; overflow-wrap: anywhere; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: var(--text); }
+.name:hover { color: var(--accent); }
+.desc { color: var(--muted); font-size: 13px; margin: 0; flex: 1; }
+.meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.btn { height: 30px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; cursor: pointer; font-weight: 650; font-size: 13px; }
+.btn.accent { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.notice { border-radius: 10px; padding: 8px 12px; margin: 10px 0; border: 1px solid var(--line); background: var(--surface); }
+.notice.ok { border-color: var(--ok); color: var(--ok); }
+.notice.warning { border-color: var(--warn); }
+.notice.danger { border-color: var(--danger); color: var(--danger); }
+.head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+.head h1 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.head p { margin: 2px 0 8px; color: var(--muted); font-size: 13px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 14px 0 6px; }
+ul.plain { margin: 0; padding-left: 18px; }
+code, pre { font-family: var(--mono); font-size: 12px; }
+.runs code { display: block; background: var(--surface); padding: 3px 8px; border-radius: 6px; margin-top: 2px; overflow-wrap: anywhere; }
+.files { list-style: none; padding: 0; margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.7; }
+.files .create { color: var(--ok); } .files .update { color: var(--warn); } .files .conflict, .files .remove { color: var(--danger); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+.back { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; margin-bottom: 8px; }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<script>
+(() => {
+  'use strict';
+  const TEXT = {
+    en: { search: 'Search the catalog', all: 'All tools', noResult: 'No package found.', install: 'Install', update: 'Update', remove: 'Remove', back: '← Back', seePage: 'See on Agenteca', installs: 'What it installs', runs: 'What can run on this machine', nothingRuns: 'No hook and no MCP server: this package starts no program.', check: 'Security check', ok: 'Nothing to report.', blocked: 'The security check blocks this package: it cannot be installed.', findings: '{0} critical, {1} warning(s)', plan: 'Plan — nothing is written yet', planTools: 'Tools:', write: 'Files written or changed', removeFiles: 'Files removed', config: 'Configuration files changed', apply: 'Apply this plan', cancel: 'Cancel', conflicts: 'These files were edited by hand: install from the editor or the command line to decide about them.', done: 'Done: {0} file(s) written, {1} removed.', loading: 'Loading…', error: 'Error', skills: 'Skills', agents: 'Agents', commands: 'Commands', instructions: 'Instructions', hooks: 'Hooks', mcp: 'MCP servers', hook: 'Hook', server: 'MCP server', files: 'Files', nothingToDo: 'Nothing to do: everything is up to date.' },
+    fr: { search: 'Rechercher dans le catalogue', all: 'Tous les outils', noResult: 'Aucun paquet trouvé.', install: 'Installer', update: 'Mettre à jour', remove: 'Retirer', back: '← Retour', seePage: 'Voir sur Agenteca', installs: 'Ce qu’il installe', runs: 'Ce qui pourra s’exécuter sur cette machine', nothingRuns: 'Aucun hook ni serveur MCP : ce paquet ne lance aucun programme.', check: 'Contrôle de sécurité', ok: 'Rien à signaler.', blocked: 'Le contrôle de sécurité bloque ce paquet : il ne peut pas être installé.', findings: '{0} critique(s), {1} avertissement(s)', plan: 'Plan — rien n’est encore écrit', planTools: 'Outils :', write: 'Fichiers écrits ou modifiés', removeFiles: 'Fichiers retirés', config: 'Fichiers de configuration modifiés', apply: 'Appliquer ce plan', cancel: 'Annuler', conflicts: 'Ces fichiers ont été modifiés à la main : installez depuis l’éditeur ou la ligne de commande pour en décider.', done: 'Fait : {0} fichier(s) écrit(s), {1} retiré(s).', loading: 'Chargement…', error: 'Erreur', skills: 'Skills', agents: 'Agents', commands: 'Commandes', instructions: 'Instructions', hooks: 'Hooks', mcp: 'Serveurs MCP', hook: 'Hook', server: 'Serveur MCP', files: 'Fichiers', nothingToDo: 'Rien à faire : tout est à jour.' },
+    es: { search: 'Buscar en el catálogo', all: 'Todas las herramientas', noResult: 'No se encontró ningún paquete.', install: 'Instalar', update: 'Actualizar', remove: 'Quitar', back: '← Volver', seePage: 'Ver en Agenteca', installs: 'Lo que instala', runs: 'Lo que podrá ejecutarse en esta máquina', nothingRuns: 'Ningún hook ni servidor MCP: este paquete no inicia ningún programa.', check: 'Comprobación de seguridad', ok: 'Nada que señalar.', blocked: 'La comprobación de seguridad bloquea este paquete: no se puede instalar.', findings: '{0} crítico(s), {1} advertencia(s)', plan: 'Plan — todavía no se escribe nada', planTools: 'Herramientas:', write: 'Archivos escritos o modificados', removeFiles: 'Archivos eliminados', config: 'Archivos de configuración modificados', apply: 'Aplicar este plan', cancel: 'Cancelar', conflicts: 'Estos archivos se editaron a mano: instala desde el editor o la línea de comandos para decidir sobre ellos.', done: 'Hecho: {0} archivo(s) escrito(s), {1} eliminado(s).', loading: 'Cargando…', error: 'Error', skills: 'Skills', agents: 'Agentes', commands: 'Comandos', instructions: 'Instrucciones', hooks: 'Hooks', mcp: 'Servidores MCP', hook: 'Hook', server: 'Servidor MCP', files: 'Archivos', nothingToDo: 'Nada que hacer: todo está al día.' },
+    zh: { search: '搜索目录', all: '所有工具', noResult: '没有找到软件包。', install: '安装', update: '更新', remove: '移除', back: '← 返回', seePage: '在 Agenteca 上查看', installs: '它会安装什么', runs: '可能在此电脑上运行的内容', nothingRuns: '没有钩子，也没有 MCP 服务器：这个软件包不会启动任何程序。', check: '安全检查', ok: '没有发现问题。', blocked: '安全检查拦截了这个软件包：无法安装。', findings: '{0} 个严重问题，{1} 个警告', plan: '计划 — 尚未写入任何内容', planTools: '工具：', write: '写入或修改的文件', removeFiles: '删除的文件', config: '修改的配置文件', apply: '应用此计划', cancel: '取消', conflicts: '这些文件曾被手动修改：请在编辑器或命令行中安装，以决定如何处理它们。', done: '完成：写入 {0} 个文件，删除 {1} 个。', loading: '加载中…', error: '错误', skills: '技能', agents: '智能体', commands: '命令', instructions: '说明', hooks: '钩子', mcp: 'MCP 服务器', hook: '钩子', server: 'MCP 服务器', files: '文件', nothingToDo: '无需操作：全部已是最新。' },
+    hi: { search: 'कैटलॉग में खोजें', all: 'सभी टूल', noResult: 'कोई पैकेज नहीं मिला।', install: 'इंस्टॉल करें', update: 'अपडेट करें', remove: 'हटाएँ', back: '← वापस', seePage: 'Agenteca पर देखें', installs: 'यह क्या इंस्टॉल करता है', runs: 'इस मशीन पर क्या चल सकता है', nothingRuns: 'कोई हुक और कोई MCP सर्वर नहीं: यह पैकेज कोई प्रोग्राम शुरू नहीं करता।', check: 'सुरक्षा जाँच', ok: 'कुछ भी आपत्तिजनक नहीं।', blocked: 'सुरक्षा जाँच इस पैकेज को रोकती है: इसे इंस्टॉल नहीं किया जा सकता।', findings: '{0} गंभीर, {1} चेतावनी', plan: 'योजना — अभी कुछ भी नहीं लिखा गया', planTools: 'टूल:', write: 'लिखी या बदली गई फ़ाइलें', removeFiles: 'हटाई गई फ़ाइलें', config: 'बदली गई कॉन्फ़िगरेशन फ़ाइलें', apply: 'यह योजना लागू करें', cancel: 'रद्द करें', conflicts: 'ये फ़ाइलें हाथ से बदली गई थीं: इनके बारे में तय करने के लिए एडिटर या कमांड लाइन से इंस्टॉल करें।', done: 'हो गया: {0} फ़ाइलें लिखी गईं, {1} हटाई गईं।', loading: 'लोड हो रहा है…', error: 'त्रुटि', skills: 'स्किल', agents: 'एजेंट', commands: 'कमांड', instructions: 'निर्देश', hooks: 'हुक', mcp: 'MCP सर्वर', hook: 'हुक', server: 'MCP सर्वर', files: 'फ़ाइलें', nothingToDo: 'कुछ करने की ज़रूरत नहीं: सब कुछ अद्यतन है।' },
+  };
+  const TOOLS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['copilot', 'Copilot'], ['cursor', 'Cursor']];
+  let s = TEXT.en;
+  const fmt = (m, ...args) => m.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ''));
+
+  // --- JSON-RPC with the host -------------------------------------------------
+  let nextId = 1;
+  const pending = new Map();
+  const send = (msg) => window.parent.postMessage({ jsonrpc: '2.0', ...msg }, '*');
+  const request = (method, params) =>
+    new Promise((resolve, reject) => {
+      const id = nextId++;
+      pending.set(id, { resolve, reject });
+      send({ id, method, params });
+    });
+  const notify = (method, params) => send({ method, params });
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent) return;
+    const m = event.data;
+    if (!m || m.jsonrpc !== '2.0') return;
+    if (m.id !== undefined && !m.method && pending.has(m.id)) {
+      const p = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.error) p.reject(new Error(m.error.message || 'error'));
+      else p.resolve(m.result);
+      return;
+    }
+    if (m.method === 'ui/notifications/tool-result') return showResult(m.params, true);
+    if (m.method === 'ui/notifications/tool-input') return;
+    if (m.method === 'ui/notifications/host-context-changed') return applyContext(m.params);
+    if (m.method === 'ui/resource-teardown' && m.id !== undefined) return send({ id: m.id, result: {} });
+    if (m.method === 'ping' && m.id !== undefined) return send({ id: m.id, result: {} });
+  });
+
+  const callTool = async (name, args) => {
+    const result = await request('tools/call', { name, arguments: args });
+    return result;
+  };
+
+  // --- Rendering ---------------------------------------------------------------
+  const app = document.getElementById('app');
+  function h(tag, props, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, String(v));
+    }
+    for (const c of children.flat(Infinity)) if (c !== null && c !== undefined && c !== false) el.append(c);
+    return el;
+  }
+  const show = (...children) => app.replaceChildren(...children.flat(Infinity).filter(Boolean));
+  const hue = (name) => { let n = 0; for (const ch of name) n = (n * 31 + ch.codePointAt(0)) % 360; return n; };
+  const icon = (name, large) => {
+    const words = name.split(/[-_.\s]+/).filter((w) => w && w.toLowerCase() !== 'agenteca');
+    const n = hue(name);
+    return h('span', { class: large ? 'icon large' : 'icon', 'aria-hidden': 'true', style: `background:linear-gradient(135deg,hsl(${n} 70% 48%),hsl(${(n + 40) % 360} 75% 45%))` },
+      words.slice(0, 2).map((w) => w[0].toUpperCase()).join('') || name.slice(0, 1).toUpperCase());
+  };
+  const toolDots = (tools) => h('span', { class: 'meta' }, (tools || []).map((t) => h('span', { class: `dot ${t}`, title: t })));
+
+  let query = '';
+  let filter = '';
+  let results = [];
+
+  function catalogView() {
+    const input = h('input', { class: 'search', type: 'search', value: query, placeholder: s.search, 'aria-label': s.search });
+    let timer;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { query = input.value; search(); }, 350);
+    });
+    const pills = h('div', { class: 'pills', role: 'group' },
+      h('button', { class: 'pill', 'aria-pressed': String(!filter), onclick: () => { filter = ''; search(); } }, s.all),
+      TOOLS.map(([id, label]) => h('button', { class: 'pill', 'aria-pressed': String(filter === id), onclick: () => { filter = filter === id ? '' : id; search(); } }, h('span', { class: `dot ${id}` }), label)));
+    const list = results.length === 0
+      ? h('p', { class: 'muted' }, s.noResult)
+      : h('ul', { class: 'grid' }, results.map((r) => h('li', {}, h('article', { class: 'card' },
+          h('div', { class: 'top' }, icon(r.name), h('button', { class: 'name', onclick: () => openPackage(r) }, r.name)),
+          h('p', { class: 'desc' }, r.description || ''),
+          h('div', { class: 'meta' }, toolDots(r.tools), r.version ? h('span', {}, r.version) : null),
+          h('div', { class: 'actions', style: 'margin-top:0' }, h('button', { class: 'btn accent', onclick: () => plan('package_install', r) }, s.install))))));
+    return [h('div', { class: 'bar' }, h('span', { class: 'brand' }, h('span', { class: 'mark' }, 'A'), 'Agenteca'), input), pills, list];
+  }
+
+  async function search() {
+    show(catalogView(), h('p', { class: 'muted' }, s.loading));
+    try {
+      const result = await callTool('catalog_search', { query, ...(filter ? { tool: filter } : {}) });
+      showResult(result, false);
+    } catch (e) { fail(e); }
+  }
+
+  let current = null;
+  function packageView(d, ref) {
+    const c = d.contents || {};
+    const sections = [['skills', s.skills], ['agents', s.agents], ['commands', s.commands], ['instructions', s.instructions], ['hooks', s.hooks], ['mcpServers', s.mcp]]
+      .filter(([k]) => (c[k] || []).length > 0)
+      .map(([k, label]) => h('li', {}, h('b', {}, label), ' — ', c[k].join(', ')));
+    const servers = (d.mcpServers || []).map((m) => h('li', {}, h('b', {}, `${s.server} ${m.name}`), h('code', {}, m.command ? [m.command, ...(m.args || [])].join(' ') : (m.url || ''))));
+    const hooks = (c.hooks || []).map((name) => h('li', {}, h('b', {}, `${s.hook} ${name}`)));
+    const sc = d.scan || { summary: {}, findings: [] };
+    const tone = sc.blocked ? 'danger' : (sc.summary.critical || 0) + (sc.summary.warning || 0) > 0 ? 'warning' : 'ok';
+    return [
+      h('button', { class: 'back', onclick: () => { current = null; search(); } }, s.back),
+      h('div', { class: 'head' }, icon(d.name, true), h('div', {},
+        h('h1', {}, d.name),
+        h('p', {}, [d.version, d.license].filter(Boolean).join(' · ')),
+        h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:0' },
+          h('button', { class: 'btn accent', disabled: sc.blocked || undefined, onclick: () => plan('package_install', { ref }) }, s.install),
+          current && current.webUrl ? h('button', { class: 'btn', onclick: () => request('ui/open-link', { url: current.webUrl }) }, `${s.seePage} ↗`) : null))),
+      d.description ? h('p', {}, d.description) : null,
+      h('h2', {}, s.installs), h('ul', { class: 'plain' }, sections),
+      h('h2', {}, s.runs), hooks.length + servers.length === 0 ? h('p', { class: 'muted' }, s.nothingRuns) : h('ul', { class: 'plain runs' }, hooks, servers),
+      h('div', { class: `notice ${tone}` }, h('b', {}, s.check), ' — ', sc.blocked ? s.blocked : tone === 'ok' ? s.ok : fmt(s.findings, sc.summary.critical || 0, sc.summary.warning || 0),
+        (sc.findings || []).length ? h('ul', { class: 'plain' }, sc.findings.map((f) => h('li', {}, h('code', {}, `${f.path}:${f.line}`), ` ${f.message}`))) : null),
+      (d.files || []).length ? [h('h2', {}, `${s.files} (${d.files.length})`), h('ul', { class: 'files' }, d.files.map((f) => h('li', {}, f.path)))] : null,
+    ];
+  }
+
+  async function openPackage(r) {
+    current = { ref: `${r.name}@${r.registry}`, webUrl: r.webUrl };
+    show(h('p', { class: 'muted' }, s.loading));
+    try { showResult(await callTool('package_info', { package: current.ref }), false); } catch (e) { fail(e); }
+  }
+
+  let pendingPlan = null;
+  async function plan(tool, target) {
+    const ref = target.ref || `${target.name}@${target.registry}`;
+    current = current && current.ref === ref ? current : { ref, webUrl: target.webUrl };
+    show(h('p', { class: 'muted' }, s.loading));
+    try {
+      pendingPlan = { tool, ref };
+      showResult(await callTool(tool, { packages: [ref] }), false);
+    } catch (e) { fail(e); }
+  }
+
+  function planView(p) {
+    const files = (p.files || []).filter((f) => f.action !== 'unchanged');
+    const removals = (p.removals || []).filter((r) => r.action !== 'missing');
+    const configs = (p.configFiles || []).filter((c) => c.action !== 'unchanged');
+    const conflicts = (p.conflicts || []).filter((c) => c.reason !== 'merge');
+    const sc = p.scan || { summary: {}, findings: [] };
+    const sign = { create: '+', update: '~', conflict: '!' };
+    const empty = files.length + removals.length + configs.length === 0;
+    return [
+      h('div', { class: 'notice' }, h('b', {}, s.plan), h('div', { class: 'muted' }, s.planTools, ' ', (p.targets || []).map((t) => (TOOLS.find((x) => x[0] === t) || [t, t])[1]).join(', '))),
+      empty ? h('p', {}, s.nothingToDo) : null,
+      files.length ? [h('h2', {}, `${s.write} (${files.length})`), h('ul', { class: 'files' }, files.map((f) => h('li', { class: f.action }, `${sign[f.action] || '~'} ${f.path}`)))] : null,
+      removals.length ? [h('h2', {}, `${s.removeFiles} (${removals.length})`), h('ul', { class: 'files' }, removals.map((r) => h('li', { class: 'remove' }, `- ${r.path}`)))] : null,
+      configs.length ? [h('h2', {}, s.config), h('ul', { class: 'files' }, configs.map((c) => h('li', { class: 'update' }, `~ ${c.path} — ${(c.changes || []).join(', ')}`)))] : null,
+      h('h2', {}, s.runs),
+      (p.executables || []).length === 0 ? h('p', { class: 'muted' }, s.nothingRuns)
+        : h('ul', { class: 'plain runs' }, p.executables.map((e) => h('li', {}, h('b', {}, `${e.kind === 'hook' ? s.hook : s.server} ${e.name}`), h('code', {}, `${e.command} (${e.target}, ${e.detail})`)))),
+      h('div', { class: `notice ${sc.blocked ? 'danger' : 'ok'}` }, h('b', {}, s.check), ' — ', sc.blocked ? s.blocked : (sc.summary.critical || 0) + (sc.summary.warning || 0) === 0 ? s.ok : fmt(s.findings, sc.summary.critical || 0, sc.summary.warning || 0)),
+      conflicts.length ? h('div', { class: 'notice warning' }, s.conflicts, h('ul', { class: 'plain' }, conflicts.map((c) => h('li', {}, h('code', {}, c.path))))) : null,
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn', onclick: () => { pendingPlan = null; search(); } }, s.cancel),
+        !empty && pendingPlan ? h('button', { class: 'btn accent', disabled: sc.blocked || conflicts.length > 0 || undefined, onclick: () => apply(p.planHash) }, s.apply) : null),
+    ];
+  }
+
+  async function apply(planHash) {
+    if (!pendingPlan) return;
+    const { tool, ref } = pendingPlan;
+    show(h('p', { class: 'muted' }, s.loading));
+    try { showResult(await callTool(tool, { packages: [ref], planHash }), false); } catch (e) { fail(e); }
+  }
+
+  function fail(e) {
+    show(h('div', { class: 'notice danger', role: 'alert' }, `${s.error}: ${e && e.message ? e.message : String(e)}`), h('button', { class: 'back', onclick: () => search() }, s.back));
+  }
+
+  /** A tool result: the catalog, a package, a plan or an applied change, told apart by its data. */
+  function showResult(result, fromModel) {
+    if (!result) return;
+    const sc = result.structuredContent || {};
+    if (result.isError) {
+      const text = (result.content || []).find((c) => c.type === 'text');
+      return fail(new Error((sc.error && sc.error.message) || (text && text.text) || 'error'));
+    }
+    const d = sc.data || {};
+    if (Array.isArray(d.results)) {
+      results = d.results;
+      if (fromModel && typeof d.query === 'string') query = d.query;
+      return show(catalogView());
+    }
+    if (d.result && (d.result.written || d.result.removed)) {
+      pendingPlan = null;
+      return show(h('div', { class: 'notice ok', role: 'status' }, fmt(s.done, d.result.written.length, (d.result.removed || []).length)), h('button', { class: 'back', onclick: () => search() }, s.back));
+    }
+    if (typeof d.planHash === 'string') {
+      // A plan opened by the model is only shown: applying it stays with the model, after the user's answer.
+      if (fromModel) pendingPlan = null;
+      return show(planView(d));
+    }
+    if (d.contents && d.name) return show(packageView(d, current ? current.ref : d.dep || d.identity));
+  }
+
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) document.documentElement.dataset.theme = ctx.theme;
+    if (ctx.styles && ctx.styles.variables)
+      for (const [k, v] of Object.entries(ctx.styles.variables)) if (/^--[a-z0-9-]+$/.test(k) && typeof v === 'string') document.documentElement.style.setProperty(k, v);
+    if (ctx.locale) {
+      const lang = String(ctx.locale).toLowerCase().split('-')[0];
+      if (TEXT[lang]) { s = TEXT[lang]; document.documentElement.lang = lang; }
+    }
+  }
+
+  // Size: the host fits the frame to the content.
+  // The height of the content itself (the page never shrinks below the frame it is shown in).
+  new ResizeObserver(() => {
+    const box = document.getElementById('app').getBoundingClientRect();
+    notify('ui/notifications/size-changed', { width: Math.ceil(box.width), height: Math.ceil(box.height) });
+  }).observe(document.getElementById('app'));
+
+  show(h('p', { class: 'muted' }, s.loading));
+  request('ui/initialize', {
+    protocolVersion: '2026-01-26',
+    appInfo: { name: 'Agenteca catalog', version: '0.2.0' },
+    appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
+  }).then((result) => {
+    applyContext(result && result.hostContext);
+    notify('ui/notifications/initialized', {});
+  }).catch((e) => fail(e));
+})();
+</script>
+</body>
+</html>

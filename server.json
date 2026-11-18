@@ -3,6 +3,6 @@
   "name": "io.github.agenteca/agenteca-mcp",
   "description": "Search, read, install and update AI agent packages (Claude Code, Codex, Copilot, Cursor).",
   "repository": { "url": "https://github.com/agenteca/agenteca-mcp", "source": "github" },
-  "version": "0.1.0",
-  "packages": [{ "registryType": "npm", "identifier": "@agenteca/mcp", "version": "0.1.0", "transport": { "type": "stdio" } }]
+  "version": "0.2.0",
+  "packages": [{ "registryType": "npm", "identifier": "@agenteca/mcp", "version": "0.2.0", "transport": { "type": "stdio" } }]
 }
