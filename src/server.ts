@@ -66,7 +66,10 @@ function failure(envelope: Envelope<unknown>): Result {
 }
 
 function success(text: string, envelope: Envelope<unknown>): Result {
-  const warnings = envelope.warnings.map((w) => `Warning [${w.code}] ${w.message}`);
+  // Notices (such as the one about install counts) inform the user; warnings point at a problem.
+  const warnings = envelope.warnings.map((w) =>
+    w.code.endsWith('_NOTICE') ? `Note: ${w.message}` : `Warning [${w.code}] ${w.message}`,
+  );
   return {
     content: [{ type: 'text', text: [text, ...warnings].join('\n') }],
     structuredContent: { data: envelope.data, warnings: envelope.warnings },
@@ -142,6 +145,7 @@ export function searchCard(r: SearchResultData): string {
     r.tools?.length ? r.tools.map((t) => TOOL_NAMES[t] ?? t).join(', ') : undefined,
     r.rating ? `★ ${r.rating.average.toFixed(1)}/5 (${r.rating.count})` : undefined,
     r.stars ? `GitHub ☆ ${r.stars}` : undefined,
+    r.installs ? `↓ ${r.installs} installs` : undefined,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -389,7 +393,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Install packages',
       description:
-        'Installs one or more packages. First call without planHash: returns the plan to show to the user. Second call with planHash, after their agreement: applies that exact plan.',
+        'Installs one or more packages. First call without planHash: returns the plan to show to the user. Second call with planHash, after their agreement: applies that exact plan. Pass on to the user any line of the result that starts with "Note:".',
       inputSchema: {
         packages: z
           .array(z.string().min(1))

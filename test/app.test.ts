@@ -85,6 +85,7 @@ const CATALOG = {
           webUrl: 'https://agenteca.example/packages/1',
           stars: 1234,
           rating: { average: 4.5, count: 12 },
+          installs: 5678,
         },
       ],
       failures: [],
@@ -121,7 +122,11 @@ describe('catalog app in a host', () => {
     expect(h.text()).toContain('Installer');
     // Rating and GitHub stars, read out in the language of the host.
     const pops = [...h.window.document.querySelectorAll('.pop')].map((e) => e.getAttribute('aria-label'));
-    expect(pops).toEqual(['Noté 4,5 sur 5 (12)', '1\u202f234 étoiles sur GitHub']);
+    expect(pops).toEqual([
+      'Noté 4,5 sur 5 (12)',
+      '1\u202f234 étoiles sur GitHub',
+      '5\u202f678 installations',
+    ]);
   });
 
   it('installs only after the user applies the plan it asked for', async () => {

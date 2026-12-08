@@ -12,6 +12,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 ### Changed
 
 - `catalog_search` searches the official catalog with no setup, and shows each result as a short card: name, version, tools, rating, GitHub stars, description, the name to install and the web page of the package. The catalog view shows the rating and the stars too.
+- Search cards and the catalog view also show the install count. Notices of `ahub` (such as the one about anonymous install counts) come as `Note:` lines, which `package_install` asks the assistant to pass on to the user.
 
 ## [0.1.0] - 2026-11-14
 

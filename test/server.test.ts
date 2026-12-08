@@ -302,7 +302,7 @@ describe('serveur MCP Agenteca', () => {
 });
 
 describe('search cards', () => {
-  it('show the rating and the GitHub stars when the catalog gives them', () => {
+  it('show the rating, the GitHub stars and the installs when the catalog gives them', () => {
     expect(
       searchCard({
         name: 'demo',
@@ -312,7 +312,10 @@ describe('search cards', () => {
         tools: ['claude'],
         stars: 42,
         rating: { average: 4.5, count: 12 },
+        installs: 7,
       }),
-    ).toBe('**demo** · v1.0.0 · Claude Code · ★ 4.5/5 (12) · GitHub ☆ 42\nInstall: `demo@agenteca`');
+    ).toBe(
+      '**demo** · v1.0.0 · Claude Code · ★ 4.5/5 (12) · GitHub ☆ 42 · ↓ 7 installs\nInstall: `demo@agenteca`',
+    );
   });
 });
