@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createServer, defaultClientOptions } from '../src/server.js';
+import { createServer, defaultClientOptions, searchCard } from '../src/server.js';
 
 const created: string[] = [];
 const tmp = async (p: string): Promise<string> => {
@@ -298,5 +298,21 @@ describe('serveur MCP Agenteca', () => {
     } finally {
       await client.close();
     }
+  });
+});
+
+describe('search cards', () => {
+  it('show the rating and the GitHub stars when the catalog gives them', () => {
+    expect(
+      searchCard({
+        name: 'demo',
+        registry: 'agenteca',
+        source: 'acme/demo',
+        version: '1.0.0',
+        tools: ['claude'],
+        stars: 42,
+        rating: { average: 4.5, count: 12 },
+      }),
+    ).toBe('**demo** · v1.0.0 · Claude Code · ★ 4.5/5 (12) · GitHub ☆ 42\nInstall: `demo@agenteca`');
   });
 });

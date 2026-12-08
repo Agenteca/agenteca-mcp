@@ -52,7 +52,9 @@ function host() {
   });
   const { window } = dom;
   const deliver = (data: unknown) =>
-    window.dispatchEvent(new window.MessageEvent('message', { data, source: window as unknown as MessageEventSource }));
+    window.dispatchEvent(
+      new window.MessageEvent('message', { data, source: window as unknown as MessageEventSource }),
+    );
   const lastRequest = (method: string) => [...sent].reverse().find((m) => m.method === method);
   const answer = (method: string, result: unknown) =>
     deliver({ jsonrpc: '2.0', id: lastRequest(method).id, result });
@@ -81,6 +83,8 @@ const CATALOG = {
           tools: ['claude'],
           description: '<img src=x onerror="alert(1)">Reviews diffs',
           webUrl: 'https://agenteca.example/packages/1',
+          stars: 1234,
+          rating: { average: 4.5, count: 12 },
         },
       ],
       failures: [],
@@ -115,6 +119,9 @@ describe('catalog app in a host', () => {
     expect(h.window.document.querySelector('img')).toBeNull();
     expect(h.text()).toContain('<img src=x onerror="alert(1)">Reviews diffs');
     expect(h.text()).toContain('Installer');
+    // Rating and GitHub stars, read out in the language of the host.
+    const pops = [...h.window.document.querySelectorAll('.pop')].map((e) => e.getAttribute('aria-label'));
+    expect(pops).toEqual(['Noté 4,5 sur 5 (12)', '1\u202f234 étoiles sur GitHub']);
   });
 
   it('installs only after the user applies the plan it asked for', async () => {

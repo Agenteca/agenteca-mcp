@@ -140,6 +140,8 @@ export function searchCard(r: SearchResultData): string {
     `**${r.name}**`,
     r.version ? `v${r.version.replace(/^v/, '')}` : undefined,
     r.tools?.length ? r.tools.map((t) => TOOL_NAMES[t] ?? t).join(', ') : undefined,
+    r.rating ? `★ ${r.rating.average.toFixed(1)}/5 (${r.rating.count})` : undefined,
+    r.stars ? `GitHub ☆ ${r.stars}` : undefined,
   ]
     .filter(Boolean)
     .join(' · ');
