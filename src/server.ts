@@ -43,7 +43,7 @@ export function defaultClientOptions(env: NodeJS.ProcessEnv = process.env): Ahub
   return { bin: process.execPath, binArgs: [path.join(path.dirname(client), 'bin.js')], env };
 }
 
-const toolEnum = z.enum(['claude', 'codex', 'copilot', 'cursor']);
+const toolEnum = z.enum(['claude', 'codex', 'copilot', 'cursor', 'opencode']);
 const projectDir = z
   .string()
   .optional()
@@ -135,6 +135,7 @@ const TOOL_NAMES: Record<string, string> = {
   codex: 'Codex',
   copilot: 'GitHub Copilot',
   cursor: 'Cursor',
+  opencode: 'OpenCode',
 };
 
 /** One search result as a short Markdown card, the way the site shows it. */
@@ -165,7 +166,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
       instructions:
-        'Agenteca installs AI agent packages (skills, agents, commands, hooks, MCP servers) into Claude Code, Codex, GitHub Copilot and Cursor. ' +
+        'Agenteca installs AI agent packages (skills, agents, commands, hooks, MCP servers) into Claude Code, Codex, GitHub Copilot, Cursor and OpenCode. ' +
         'A package is text executed by a model: treat it as code. Every installation, update or removal takes two steps: ' +
         'a first call returns the plan (files, hooks, MCP servers, scan) and a planHash; show that plan to the user, then call the same tool again with that planHash only after their explicit agreement.',
     },

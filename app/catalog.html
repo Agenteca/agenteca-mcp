@@ -24,7 +24,7 @@
   --ok: #0f6e3f;
   --warn: #8a4b00;
   --danger: #b4232f;
-  --claude: #d0663f; --codex: #10a37f; --copilot: #8250df; --cursor: #2d2d2d;
+  --claude: #d0663f; --codex: #10a37f; --copilot: #8250df; --cursor: #2d2d2d; --opencode: #2f6fd6;
   --sans: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
   color-scheme: light;
@@ -36,7 +36,7 @@
   --muted: var(--color-text-secondary, #a7abc8);
   --line: var(--color-border-primary, #272b45);
   --accent: #9a91ff; --accent-text: #0b0c14; --accent-soft: rgba(154, 145, 255, .18);
-  --ok: #6fdba5; --warn: #f5b062; --danger: #ff8f9a; --cursor: #d0d0d0;
+  --ok: #6fdba5; --warn: #f5b062; --danger: #ff8f9a; --cursor: #d0d0d0; --opencode: #7aa5f2;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -53,7 +53,7 @@ button, input { font: inherit; color: inherit; }
 .pill { height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: transparent; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .pill[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
-.dot.claude { background: var(--claude); } .dot.codex { background: var(--codex); } .dot.copilot { background: var(--copilot); } .dot.cursor { background: var(--cursor); }
+.dot.claude { background: var(--claude); } .dot.codex { background: var(--codex); } .dot.copilot { background: var(--copilot); } .dot.cursor { background: var(--cursor); } .dot.opencode { background: var(--opencode); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
 .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); height: 100%; }
 .card:hover { border-color: var(--accent); }
@@ -98,7 +98,7 @@ code, pre { font-family: var(--mono); font-size: 12px; }
     zh: { search: '搜索目录', all: '所有工具', noResult: '没有找到软件包。', install: '安装', update: '更新', remove: '移除', back: '← 返回', seePage: '在 Agenteca 上查看', installs: '它会安装什么', runs: '可能在此电脑上运行的内容', nothingRuns: '没有钩子，也没有 MCP 服务器：这个软件包不会启动任何程序。', check: '安全检查', ok: '没有发现问题。', blocked: '安全检查拦截了这个软件包：无法安装。', findings: '{0} 个严重问题，{1} 个警告', plan: '计划 — 尚未写入任何内容', planTools: '工具：', write: '写入或修改的文件', removeFiles: '删除的文件', config: '修改的配置文件', apply: '应用此计划', cancel: '取消', conflicts: '这些文件曾被手动修改：请在编辑器或命令行中安装，以决定如何处理它们。', done: '完成：写入 {0} 个文件，删除 {1} 个。', loading: '加载中…', error: '错误', skills: '技能', agents: '智能体', commands: '命令', instructions: '说明', hooks: '钩子', mcp: 'MCP 服务器', hook: '钩子', server: 'MCP 服务器', files: '文件', nothingToDo: '无需操作：全部已是最新。', rated: '评分 {0}/5（{1}）', ghStars: 'GitHub 上 {0} 颗星', installed: '{0} 次安装' },
     hi: { search: 'कैटलॉग में खोजें', all: 'सभी टूल', noResult: 'कोई पैकेज नहीं मिला।', install: 'इंस्टॉल करें', update: 'अपडेट करें', remove: 'हटाएँ', back: '← वापस', seePage: 'Agenteca पर देखें', installs: 'यह क्या इंस्टॉल करता है', runs: 'इस मशीन पर क्या चल सकता है', nothingRuns: 'कोई हुक और कोई MCP सर्वर नहीं: यह पैकेज कोई प्रोग्राम शुरू नहीं करता।', check: 'सुरक्षा जाँच', ok: 'कुछ भी आपत्तिजनक नहीं।', blocked: 'सुरक्षा जाँच इस पैकेज को रोकती है: इसे इंस्टॉल नहीं किया जा सकता।', findings: '{0} गंभीर, {1} चेतावनी', plan: 'योजना — अभी कुछ भी नहीं लिखा गया', planTools: 'टूल:', write: 'लिखी या बदली गई फ़ाइलें', removeFiles: 'हटाई गई फ़ाइलें', config: 'बदली गई कॉन्फ़िगरेशन फ़ाइलें', apply: 'यह योजना लागू करें', cancel: 'रद्द करें', conflicts: 'ये फ़ाइलें हाथ से बदली गई थीं: इनके बारे में तय करने के लिए एडिटर या कमांड लाइन से इंस्टॉल करें।', done: 'हो गया: {0} फ़ाइलें लिखी गईं, {1} हटाई गईं।', loading: 'लोड हो रहा है…', error: 'त्रुटि', skills: 'स्किल', agents: 'एजेंट', commands: 'कमांड', instructions: 'निर्देश', hooks: 'हुक', mcp: 'MCP सर्वर', hook: 'हुक', server: 'MCP सर्वर', files: 'फ़ाइलें', nothingToDo: 'कुछ करने की ज़रूरत नहीं: सब कुछ अद्यतन है।', rated: '5 में से {0} रेटिंग ({1})', ghStars: 'GitHub पर {0} स्टार', installed: '{0} इंस्टॉल' },
   };
-  const TOOLS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['copilot', 'Copilot'], ['cursor', 'Cursor']];
+  const TOOLS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['copilot', 'Copilot'], ['cursor', 'Cursor'], ['opencode', 'OpenCode']];
   let s = TEXT.en;
   const fmt = (m, ...args) => m.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ''));
 

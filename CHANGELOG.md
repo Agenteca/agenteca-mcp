@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- OpenCode among the tools (`opencode` in `tool`), with its colour in the catalog view.
 - `catalog_browse`, and an interactive view of the catalog shown in the conversation by hosts that support MCP Apps (`ui://agenteca/catalog.html`): search, filters by tool, package content, plan of an installation applied only by the user's click. Hosts without the extension keep the text answers.
 
 ### Changed
