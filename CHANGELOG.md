@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
+### Fixed
+
+- Registry name `io.github.Agenteca/agenteca-mcp` (`mcpName`, `server.json`): the MCP Registry grants the namespace of the GitHub account with its exact case, and refused `io.github.agenteca/…`.
+
+### Changed
+
+- Runs on `@agenteca/cli` 0.2.3: results by relevance, search by publisher, much faster first reading of large repositories. `server.json` lists OpenCode among the tools.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
