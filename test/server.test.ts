@@ -3,6 +3,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { existsSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -112,6 +114,7 @@ describe('serveur MCP Agenteca', () => {
       'list_outdated',
       'package_info',
       'package_install',
+      'package_publish',
       'package_remove',
       'package_update',
     ]);
@@ -289,7 +292,7 @@ describe('serveur MCP Agenteca', () => {
       }),
     );
     try {
-      expect((await client.listTools()).tools).toHaveLength(8);
+      expect((await client.listTools()).tools).toHaveLength(9);
       const info = (await client.callTool({
         name: 'package_info',
         arguments: { package: 'acme/demo-pack' },
@@ -317,5 +320,109 @@ describe('search cards', () => {
     ).toBe(
       '**demo** · v1.0.0 · Claude Code · ★ 4.5/5 (12) · GitHub ☆ 42 · ↓ 7 installs\nInstall: `demo@agenteca`',
     );
+  });
+});
+
+describe('publishing from an assistant', () => {
+  it('previews, publishes only with confirm, and asks for "ahub login" when needed', async () => {
+    const published: unknown[] = [];
+    const http = createHttpServer((req, res) => {
+      let raw = '';
+      req.on('data', (c) => (raw += c));
+      req.on('end', () => {
+        const send = (status: number, data: unknown) => {
+          res.writeHead(status, { 'content-type': 'application/json' });
+          res.end(JSON.stringify(data));
+        };
+        if (req.headers.authorization !== 'Bearer agk_test')
+          return send(401, { error: { code: 'UNAUTHORIZED', message: 'sign in' } });
+        if (req.url === '/api/v1/auth/github/token')
+          return send(200, { ok: true, expiresAt: '2026-12-19T00:00:00Z' });
+        const body = JSON.parse(raw) as { dryRun?: boolean };
+        const contents = { skills: 1, agents: 0, commands: 0, instructions: 0, hooks: 1, mcpServers: 1 };
+        if (body.dryRun)
+          return send(200, {
+            name: 'demo-pack',
+            nameAvailable: true,
+            listedAs: null,
+            source: 'acme/demo-pack',
+            description: 'Relecture de code',
+            license: null,
+            tools: ['claude'],
+            nativePlugin: false,
+            latestVersion: '1.0.0',
+            versions: [],
+            scanBlocked: false,
+            findings: [],
+            contents: {
+              skills: ['review'],
+              agents: [],
+              commands: [],
+              instructions: [],
+              hooks: ['notify'],
+              mcpServers: ['tracker'],
+            },
+            skipped: [],
+          });
+        published.push(body);
+        return send(201, {
+          package: {
+            name: 'demo-pack',
+            source: 'acme/demo-pack',
+            description: 'Relecture de code',
+            license: null,
+            tools: ['claude'],
+            latestVersion: '1.0.0',
+            status: 'published',
+            scan: 'clean',
+            contents,
+            webUrl: 'https://agenteca.example/packages/3',
+          },
+          versions: ['1.0.0'],
+          skipped: [],
+        });
+      });
+    });
+    await new Promise<void>((r) => http.listen(0, '127.0.0.1', r));
+    const url = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+    try {
+      const project = await tmp('agenteca-mcp-publish-');
+      const home = await tmp('agenteca-mcp-publish-home-');
+      const env: NodeJS.ProcessEnv = {
+        PATH: process.env.PATH,
+        AHUB_HOME: home,
+        AHUB_CACHE_DIR: path.join(home, 'cache'),
+        AHUB_DEFAULT_REGISTRY: url,
+      };
+      const server = createServer({ client: defaultClientOptions(env), projectDir: project });
+      const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+      const client = new Client({ name: 'test', version: '0.0.0' });
+      await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+      const call = async (args: Record<string, unknown>) =>
+        (await client.callTool({ name: 'package_publish', arguments: args })) as {
+          content: Array<{ text: string }>;
+          isError?: boolean;
+        };
+
+      const anonymous = await call({ source: 'acme/demo-pack' });
+      expect(anonymous.isError).toBe(true);
+      expect(anonymous.content[0]!.text).toContain('ahub login');
+
+      await writeTree(path.join(home, '.config', 'ahub'), {
+        'credentials.json': JSON.stringify({
+          registries: { [url]: { token: 'agk_test', githubToken: 'gho_test', login: 'alice', savedAt: 'x' } },
+        }),
+      });
+      const preview = await call({ source: 'acme/demo-pack' });
+      expect(preview.isError).toBeFalsy();
+      expect(preview.content[0]!.text).toMatch(/^PREVIEW — nothing was published/);
+      expect(preview.content[0]!.text).toContain('1 skills, 1 hooks, 1 mcpServers');
+      expect(published).toEqual([]);
+      const done = await call({ source: 'acme/demo-pack', confirm: true });
+      expect(done.content[0]!.text).toContain('https://agenteca.example/packages/3');
+      expect(published).toHaveLength(1);
+    } finally {
+      await new Promise((r) => http.close(r));
+    }
   });
 });

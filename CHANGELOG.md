@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
+### Added
+
+- `package_publish`: adds a repository the user maintains to the Agenteca catalog, or reads it again. A first call previews what would be published (name, version, contents, security scan); a second call with `confirm = true`, after the user's agreement, publishes it. It needs a sign-in the user does once in a terminal with `ahub login`; signing in is not exposed to the model.
+
+### Changed
+
+- Depends on `@agenteca/cli` ^0.3.0.
+
 ## [0.2.1] - 2026-12-13
 
 ### Fixed

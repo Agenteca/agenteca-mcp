@@ -4,7 +4,7 @@ Local MCP server of Agenteca. It gives any MCP-compatible tool (Claude Code, Cod
 
 It contains no installation logic: each tool calls the `ahub --json` CLI and relays its answer. The `agenteca-claude-code`, `agenteca-codex` and `agenteca-copilot` plugins only declare this server.
 
-> Status: 0.2.1. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
+> Status: 0.3.0. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
 
 ## Configuration
 
@@ -13,7 +13,7 @@ stdio transport. Example for a `.mcp.json` file:
 ```json
 {
   "mcpServers": {
-    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp@0.2.1"] }
+    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp@0.3.0"] }
   }
 }
 ```
@@ -38,6 +38,7 @@ Tool titles, descriptions and instructions are in English: they are read by mode
 | `package_install` | Installs | In two steps |
 | `package_update` | Updates | In two steps |
 | `package_remove` | Removes | In two steps |
+| `package_publish` | Adds a repository the user maintains to the Agenteca catalog, or reads it again (needs `ahub login` once, in a terminal) | No (writes to the catalog, in two steps) |
 
 ## Two steps, because a model is at the controls
 
@@ -51,6 +52,7 @@ Safeguards:
 - **The scan cannot be overridden from here.** The CLI's `--allow-unsafe` option is not exposed: a package with critical content can only be installed by the user, from the command line.
 - **Files edited by hand**: refused by default; the `overwrite` parameter names, one by one, those the user agrees to lose.
 - **Registries are not configured through MCP** (`ahub registry add` stays an action of the user).
+- **Signing in is not done through MCP**: `ahub login` shows a code to enter on GitHub, in a terminal, by the user. `package_publish` previews first and publishes only with `confirm = true`, after the user's agreement.
 
 A limit to know: nothing technically forces the model to show the plan before calling the tool again with the `planHash`. The server's instructions ask it to, and the calling tool usually asks for the user's approval on every call, but it is that approval, on the client side, that counts.
 

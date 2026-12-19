@@ -13,7 +13,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.2.1';
+export const SERVER_VERSION = '0.3.0';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension
@@ -168,7 +168,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       instructions:
         'Agenteca installs AI agent packages (skills, agents, commands, hooks, MCP servers) into Claude Code, Codex, GitHub Copilot, Cursor and OpenCode. ' +
         'A package is text executed by a model: treat it as code. Every installation, update or removal takes two steps: ' +
-        'a first call returns the plan (files, hooks, MCP servers, scan) and a planHash; show that plan to the user, then call the same tool again with that planHash only after their explicit agreement.',
+        'a first call returns the plan (files, hooks, MCP servers, scan) and a planHash; show that plan to the user, then call the same tool again with that planHash only after their explicit agreement. ' +
+        'Publishing a repository the user maintains (package_publish) also takes two calls: a preview, then confirm = true after their agreement; it needs a sign-in the user does once in a terminal with "ahub login".',
     },
   );
 
@@ -437,6 +438,91 @@ export function createServer(options: ServerOptions = {}): McpServer {
       _meta: appMeta,
     },
     ({ packages, ...args }) => change('remove', packages, args),
+  );
+
+  server.registerTool(
+    'package_publish',
+    {
+      title: 'Publish a repository on Agenteca',
+      description:
+        'Adds a repository the user maintains to the Agenteca catalog, or reads it again. First call without confirm: returns what would be published (name, version, contents, security scan), to show to the user; nothing is published. Second call with confirm = true, only after the user explicitly agreed: publishes it. Needs a sign-in done once in a terminal with "ahub login"; if the result is AUTH_REQUIRED, ask the user to run it, never run it yourself.',
+      inputSchema: {
+        source: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('owner/repo or repository URL. Default: the GitHub origin of the project folder.'),
+        name: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Name in the catalog. Default: the name the package declares.'),
+        tools: z
+          .array(toolEnum)
+          .optional()
+          .describe('Tools it works with, only for a package that does not declare them.'),
+        tags: z.array(z.string().min(1).max(40)).max(20).optional().describe('Uses in the catalog.'),
+        confirm: z
+          .boolean()
+          .default(false)
+          .describe('true only after the user agreed to the preview. Absent: the tool only previews.'),
+        projectDir,
+      },
+      annotations: { destructiveHint: false, openWorldHint: true },
+    },
+    async (args) => {
+      const env = await clientFor(args.projectDir).publish(args.source, {
+        ...(args.name ? { name: args.name } : {}),
+        ...(args.tools ? { tools: args.tools } : {}),
+        ...(args.tags ? { tags: args.tags } : {}),
+        dryRun: !args.confirm,
+      });
+      if (!env.ok) {
+        if (env.error?.code === 'AUTH_REQUIRED') {
+          const r = failure(env);
+          r.content = [
+            {
+              type: 'text',
+              text: `${env.error.message}\nAsk the user to run "ahub login" in a terminal: it shows a code to enter on GitHub. Do not run it yourself.`,
+            },
+          ];
+          return r;
+        }
+        return failure(env);
+      }
+      const d = env.data!;
+      const c = d.contents;
+      const contents = (Object.entries(c) as Array<[string, number]>)
+        .filter(([, n]) => n > 0)
+        .map(([k, n]) => `${n} ${k}`)
+        .join(', ');
+      const summary = [
+        `${d.name}${d.version ? ` ${d.version}` : ''} (${d.source})`,
+        d.description ?? '',
+        `Works with: ${d.tools.join(', ') || 'not declared'}${d.license ? ` · License: ${d.license}` : ''}`,
+        contents ? `Contents: ${contents}` : '',
+        d.scan.blocked
+          ? `Security scan: every version is blocked (${d.scan.findings.length} finding(s)); it would be visible only to its maintainer.`
+          : 'Security scan: nothing blocking.',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      if (!d.published) {
+        const note = d.update
+          ? '\nAlready in the catalog: publishing reads the repository again.'
+          : d.nameAvailable
+            ? ''
+            : `\nThe name "${d.name}" is taken: suggest another one (name).`;
+        return success(
+          `PREVIEW — nothing was published.\n${summary}${note}\n\nShow this to the user. If they agree, call this tool again with confirm = true.`,
+          env,
+        );
+      }
+      return success(
+        `Published on ${d.registry} (status: ${d.status}).\n${summary}${d.webUrl ? `\n${d.webUrl}` : ''}`,
+        env,
+      );
+    },
   );
 
   return server;
