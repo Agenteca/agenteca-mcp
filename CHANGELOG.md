@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
 ### Added
 
 - The `tool` and `tools` parameters accept Antigravity (`antigravity`), CodeBuddy (`codebuddy`), DeepSeek Harness (`deepseek`), Gemini CLI (`gemini`), Kimi Code (`kimi`), Mistral Vibe (`mistral`), Qoder (`qoder`), Qwen Code (`qwen`), TRAE (`trae`) and ZCode (`zcode`), supported by `@agenteca/cli` 0.4.0.
