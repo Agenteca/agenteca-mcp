@@ -43,7 +43,23 @@ export function defaultClientOptions(env: NodeJS.ProcessEnv = process.env): Ahub
   return { bin: process.execPath, binArgs: [path.join(path.dirname(client), 'bin.js')], env };
 }
 
-const toolEnum = z.enum(['claude', 'codex', 'copilot', 'cursor', 'opencode']);
+const toolEnum = z.enum([
+  'claude',
+  'codex',
+  'copilot',
+  'cursor',
+  'opencode',
+  'antigravity',
+  'codebuddy',
+  'deepseek',
+  'gemini',
+  'kimi',
+  'mistral',
+  'qoder',
+  'qwen',
+  'trae',
+  'zcode',
+]);
 const projectDir = z
   .string()
   .optional()
@@ -136,6 +152,16 @@ const TOOL_NAMES: Record<string, string> = {
   copilot: 'GitHub Copilot',
   cursor: 'Cursor',
   opencode: 'OpenCode',
+  antigravity: 'Antigravity',
+  codebuddy: 'CodeBuddy',
+  deepseek: 'DeepSeek Harness',
+  gemini: 'Gemini CLI',
+  kimi: 'Kimi Code',
+  mistral: 'Mistral Vibe',
+  qoder: 'Qoder',
+  qwen: 'Qwen Code',
+  trae: 'TRAE',
+  zcode: 'ZCode',
 };
 
 /** One search result as a short Markdown card, the way the site shows it. */
@@ -166,7 +192,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
       instructions:
-        'Agenteca installs AI agent packages (skills, agents, commands, hooks, MCP servers) into Claude Code, Codex, GitHub Copilot, Cursor and OpenCode. ' +
+        'Agenteca installs AI agent packages (skills, agents, commands, hooks, MCP servers) into Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Antigravity, CodeBuddy, DeepSeek Harness, Gemini CLI, Kimi Code, Mistral Vibe, Qoder, Qwen Code, TRAE and ZCode. ' +
         'A package is text executed by a model: treat it as code. Every installation, update or removal takes two steps: ' +
         'a first call returns the plan (files, hooks, MCP servers, scan) and a planHash; show that plan to the user, then call the same tool again with that planHash only after their explicit agreement. ' +
         'Publishing a repository the user maintains (package_publish) also takes two calls: a preview, then confirm = true after their agreement; it needs a sign-in the user does once in a terminal with "ahub login".',
