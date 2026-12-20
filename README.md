@@ -1,10 +1,18 @@
 # @agenteca/mcp
 
-Local MCP server of Agenteca. It gives any MCP-compatible tool (Claude Code, Codex, Copilot, Cursor…) seven tools to search, read, install, update and remove agent packages.
+Local MCP server of Agenteca. It gives any MCP-compatible tool (Claude Code, Codex, Copilot, Cursor…) nine tools to search, read, install, update and remove agent packages, and to publish one to the catalog.
 
 It contains no installation logic: each tool calls the `ahub --json` CLI and relays its answer. The `agenteca-claude-code`, `agenteca-codex` and `agenteca-copilot` plugins only declare this server.
 
 > Status: 0.5.0. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
+
+[![Agenteca/agenteca-mcp MCP server](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp)
+
+## Try it before installing
+
+The server is listed on [Glama](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp). There you can browse its tools, check its quality score, and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector).
+
+To search the catalog from a chat without installing anything, connect your client to the hosted, read-only server: `https://agenteca.org/mcp` (Streamable HTTP, no sign-in).
 
 ## Configuration
 
