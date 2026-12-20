@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-20
+
+### Changed
+
+- Runs `@agenteca/cli` 0.4.2: search and package details give the catalog's descriptions in the language of the assistant when they are translated (`AHUB_LANG`), and `curl … | sh` in documentation is only a warning.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added
