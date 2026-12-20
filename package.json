@@ -4,7 +4,7 @@
   "description": "Agenteca MCP server: search, read, install, update and remove agent packages from any MCP-compatible tool.",
   "license": "Apache-2.0",
   "author": "Agenteca <agenteca@proton.me>",
-  "homepage": "https://github.com/Agenteca/agenteca-mcp#readme",
+  "homepage": "https://agenteca.org",
   "bugs": {
     "url": "https://github.com/Agenteca/agenteca-mcp/issues"
   },
