@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
 ### Added
 
 - The `tool` and `tools` parameters accept Junie, the coding agent of JetBrains (`junie`), supported by `@agenteca/cli` 0.5.0.
