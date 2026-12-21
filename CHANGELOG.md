@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-21
+
 ### Changed
 
 - The homepage of the package is https://agenteca.org.
