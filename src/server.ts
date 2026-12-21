@@ -361,7 +361,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
     tools: z
       .array(toolEnum)
       .optional()
-      .describe('Target tools. Default: those of the manifest, otherwise those detected in the project.'),
+      .describe(
+        'Target tools of the packages named (package_update with an empty list: of every package). The packages already installed keep their tools. Default: those of the manifest, otherwise those detected in the project.',
+      ),
     global,
     planHash: z
       .string()

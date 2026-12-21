@@ -8,6 +8,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 ### Changed
 
 - The homepage of the package is https://agenteca.org.
+- The `tools` parameter of `package_install` and `package_update` says that it concerns the packages named, and that the packages already installed keep their tools (behaviour of `@agenteca/cli` 0.5.1).
 
 ## [0.5.0] - 2026-12-20
 
