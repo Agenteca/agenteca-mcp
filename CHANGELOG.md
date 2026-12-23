@@ -5,6 +5,14 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Added
+
+- The results of a search, the page of a package and the interactive catalog show what each package does in a few words, when its catalog says it (`@agenteca/cli` 0.7.0).
+
+### Fixed
+
+- The interactive catalog no longer says that a package with no hook and no MCP server starts no program: its scripts, if it has some, are run by the assistant for a task you give it.
+
 ## [0.5.1] - 2026-12-21
 
 ### Changed

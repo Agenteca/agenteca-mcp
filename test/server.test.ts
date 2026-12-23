@@ -309,6 +309,7 @@ describe('search cards', () => {
     expect(
       searchCard({
         name: 'demo',
+        title: 'Review code',
         registry: 'agenteca',
         source: 'acme/demo',
         version: '1.0.0',
@@ -318,7 +319,7 @@ describe('search cards', () => {
         installs: 7,
       }),
     ).toBe(
-      '**demo** · v1.0.0 · Claude Code · ★ 4.5/5 (12) · GitHub ☆ 42 · ↓ 7 installs\nInstall: `demo@agenteca`',
+      '**demo** — Review code · v1.0.0 · Claude Code · ★ 4.5/5 (12) · GitHub ☆ 42 · ↓ 7 installs\nInstall: `demo@agenteca`',
     );
   });
 });

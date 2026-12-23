@@ -169,7 +169,7 @@ const TOOL_NAMES: Record<string, string> = {
 /** One search result as a short Markdown card, the way the site shows it. */
 export function searchCard(r: SearchResultData): string {
   const head = [
-    `**${r.name}**`,
+    `**${r.name}**${r.title ? ` — ${r.title}` : ''}`,
     r.version ? `v${r.version.replace(/^v/, '')}` : undefined,
     r.tools?.length ? r.tools.map((t) => TOOL_NAMES[t] ?? t).join(', ') : undefined,
     r.rating ? `★ ${r.rating.average.toFixed(1)}/5 (${r.rating.count})` : undefined,
@@ -297,6 +297,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       const c = d.contents;
       const lines = [
         `${d.name}${d.version ? ` ${d.version}` : ''} (${d.identity})`,
+        d.title ?? '',
         d.description ?? '',
         `Skills: ${c.skills.join(', ') || '—'} · Agents: ${c.agents.join(', ') || '—'} · Commands: ${c.commands.join(', ') || '—'} · Hooks: ${c.hooks.join(', ') || '—'} · MCP servers: ${c.mcpServers.join(', ') || '—'}`,
         `Scan: ${d.scan.summary.critical} critical, ${d.scan.summary.warning} warning(s)${d.scan.blocked ? ' — installation refused by default' : ''}`,
