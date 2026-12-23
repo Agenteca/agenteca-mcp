@@ -13,7 +13,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.5.1';
+export const SERVER_VERSION = '0.7.0';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension

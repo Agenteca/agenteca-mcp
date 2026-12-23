@@ -4,7 +4,7 @@ Local MCP server of Agenteca. It gives any MCP-compatible tool (Claude Code, Cod
 
 It contains no installation logic: each tool calls the `ahub --json` CLI and relays its answer. The `agenteca-claude-code`, `agenteca-codex` and `agenteca-copilot` plugins only declare this server.
 
-> Status: 0.5.1. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
+> Status: 0.7.0. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
 
 [![Agenteca/agenteca-mcp MCP server](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp)
 
@@ -21,7 +21,7 @@ stdio transport. Example for a `.mcp.json` file:
 ```json
 {
   "mcpServers": {
-    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp@0.5.1"] }
+    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp@0.7.0"] }
   }
 }
 ```

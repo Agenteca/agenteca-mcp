@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
 ### Added
 
 - The results of a search, the page of a package and the interactive catalog show what each package does in a few words, when its catalog says it (`@agenteca/cli` 0.7.0).
