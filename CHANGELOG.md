@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Security
+
+- zod 4: earlier versions can exhaust the memory while they check a large list. The tools and their parameters are the same.
+
 ## [0.7.1] - 2026-12-23
 
 ### Changed
