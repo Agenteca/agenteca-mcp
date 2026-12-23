@@ -321,6 +321,10 @@ describe('search cards', () => {
     ).toBe(
       '**demo** — Review code · v1.0.0 · Claude Code · ★ 4.5/5 (12) · GitHub ☆ 42 · ↓ 7 installs\nInstall: `demo@agenteca`',
     );
+    // The name of a branch is not a version.
+    expect(searchCard({ name: 'demo', registry: 'agenteca', source: 'acme/demo', version: 'main' })).toBe(
+      '**demo**\nInstall: `demo@agenteca`',
+    );
   });
 });
 

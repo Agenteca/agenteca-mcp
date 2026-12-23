@@ -4,7 +4,7 @@ Local MCP server of Agenteca. It gives any MCP-compatible tool (Claude Code, Cod
 
 It contains no installation logic: each tool calls the `ahub --json` CLI and relays its answer. The `agenteca-claude-code`, `agenteca-codex` and `agenteca-copilot` plugins only declare this server.
 
-> Status: 0.7.0. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
+> Status: 0.7.1. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
 
 [![Agenteca/agenteca-mcp MCP server](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp)
 
@@ -21,31 +21,31 @@ stdio transport. Example for a `.mcp.json` file:
 ```json
 {
   "mcpServers": {
-    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp@0.7.0"] }
+    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp@0.7.1"] }
   }
 }
 ```
 
-| Variable | Purpose |
-|---|---|
-| `AHUB_BIN` | Path of an `ahub` binary to use. By default, the CLI installed as a dependency of this package. |
-| `AHUB_PROJECT_DIR` | Project folder. By default, the folder the server is started in. |
-| `AHUB_LANG` | Language of the messages relayed from `ahub` (`en`, `fr`, `es`, `zh`, `hi`); otherwise `LC_ALL`, `LC_MESSAGES`, `LANG`, then English. |
+| Variable           | Purpose                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `AHUB_BIN`         | Path of an `ahub` binary to use. By default, the CLI installed as a dependency of this package.                                       |
+| `AHUB_PROJECT_DIR` | Project folder. By default, the folder the server is started in.                                                                      |
+| `AHUB_LANG`        | Language of the messages relayed from `ahub` (`en`, `fr`, `es`, `zh`, `hi`); otherwise `LC_ALL`, `LC_MESSAGES`, `LANG`, then English. |
 
 Tool titles, descriptions and instructions are in English: they are read by models, which answer the user in the user's own language.
 
 ## Tools
 
-| Tool | Purpose | Writes to disk |
-|---|---|---|
-| `catalog_browse` | Opens the catalog for the user to browse (interactive view where the host supports it, see below) | No |
-| `catalog_search` | Searches the official catalog and the registries the user added | No |
-| `package_info` | Shows the content of a package and the result of the scan | No |
-| `list_installed` | Installed packages | No |
-| `list_outdated` | Available updates | No |
-| `package_install` | Installs | In two steps |
-| `package_update` | Updates | In two steps |
-| `package_remove` | Removes | In two steps |
+| Tool              | Purpose                                                                                                                  | Writes to disk                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `catalog_browse`  | Opens the catalog for the user to browse (interactive view where the host supports it, see below)                        | No                                       |
+| `catalog_search`  | Searches the official catalog and the registries the user added                                                          | No                                       |
+| `package_info`    | Shows the content of a package and the result of the scan                                                                | No                                       |
+| `list_installed`  | Installed packages                                                                                                       | No                                       |
+| `list_outdated`   | Available updates                                                                                                        | No                                       |
+| `package_install` | Installs                                                                                                                 | In two steps                             |
+| `package_update`  | Updates                                                                                                                  | In two steps                             |
+| `package_remove`  | Removes                                                                                                                  | In two steps                             |
 | `package_publish` | Adds a repository the user maintains to the Agenteca catalog, or reads it again (needs `ahub login` once, in a terminal) | No (writes to the catalog, in two steps) |
 
 ## Two steps, because a model is at the controls

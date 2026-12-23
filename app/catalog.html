@@ -25,6 +25,8 @@
   --warn: #8a4b00;
   --danger: #b4232f;
   --claude: #d0663f; --codex: #10a37f; --copilot: #8250df; --cursor: #2d2d2d; --opencode: #2f6fd6;
+  --codebuddy: #0884a3; --antigravity: #1a73e8; --deepseek: #4d6bfe; --gemini: #8e44ad; --junie: #15803d;
+  --mistral: #e8590c; --kimi: #be185d; --qoder: #4d7c0f; --qwen: #4338ca; --trae: #dc2626; --zcode: #a16207;
   --sans: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
   color-scheme: light;
@@ -36,7 +38,10 @@
   --muted: var(--color-text-secondary, #a7abc8);
   --line: var(--color-border-primary, #272b45);
   --accent: #9a91ff; --accent-text: #0b0c14; --accent-soft: rgba(154, 145, 255, .18);
-  --ok: #6fdba5; --warn: #f5b062; --danger: #ff8f9a; --cursor: #d0d0d0; --opencode: #7aa5f2;
+  --ok: #6fdba5; --warn: #f5b062; --danger: #ff8f9a;
+  --claude: #e9875f; --codex: #3fc39d; --copilot: #ab8cf3; --cursor: #d0d0d0; --opencode: #7aa5f2;
+  --codebuddy: #4cc4dd; --antigravity: #8ab4f8; --deepseek: #93a8ff; --gemini: #c39bd3; --junie: #4ade80;
+  --mistral: #ff9b5e; --kimi: #f472b6; --qoder: #9bc94f; --qwen: #8b8cf8; --trae: #f87171; --zcode: #e3b341;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -47,13 +52,14 @@ button, input { font: inherit; color: inherit; }
 #app { padding: 14px; }
 .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .brand { display: inline-flex; gap: 8px; align-items: center; font-weight: 750; margin-right: auto; }
-.mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, #5646ff, #e8603f); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.brand svg { width: 24px; height: 24px; flex: none; }
 .search { flex: 1 1 220px; height: 34px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; }
 .pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
 .pill { height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: transparent; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .pill[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
-.dot.claude { background: var(--claude); } .dot.codex { background: var(--codex); } .dot.copilot { background: var(--copilot); } .dot.cursor { background: var(--cursor); } .dot.opencode { background: var(--opencode); }
+.dot.every { background: conic-gradient(var(--claude), var(--codex), var(--copilot), var(--gemini), var(--claude)); }
+.pill.more { color: var(--muted); border-style: dashed; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
 .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); height: 100%; }
 .card:hover { border-color: var(--accent); }
@@ -63,9 +69,11 @@ button, input { font: inherit; color: inherit; }
 .name { font-weight: 700; overflow-wrap: anywhere; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: var(--text); }
 .name:hover { color: var(--accent); }
 .tech { color: var(--muted); font-size: .85em; overflow-wrap: anywhere; }
-.desc { color: var(--muted); font-size: 13px; margin: 0; flex: 1; }
+.desc { color: var(--muted); font-size: 13px; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.foot { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: auto; }
 .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
 .meta .pop { white-space: nowrap; }
+.dots { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .btn { height: 30px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; cursor: pointer; font-weight: 650; font-size: 13px; }
 .btn.accent { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
@@ -89,17 +97,25 @@ code, pre { font-family: var(--mono); font-size: 12px; }
 </head>
 <body>
 <main id="app" aria-live="polite"></main>
+<template id="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="#0e1020" stroke="#3a3d5c" stroke-width="3"/><path d="M32 15 19 48M32 15l13 33M24.5 35h15" fill="none" stroke="#9389ff" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="15" r="7" fill="#ff7a59"/><circle cx="19" cy="48" r="6.5" fill="#fff"/><circle cx="45" cy="48" r="6.5" fill="#fff"/></svg></template>
 <script>
 (() => {
   'use strict';
   const TEXT = {
-    en: { search: 'Search the catalog', all: 'All tools', noResult: 'No package found.', install: 'Install', update: 'Update', remove: 'Remove', back: '← Back', seePage: 'See on Agenteca', installs: 'What it installs', runs: 'What can run on this machine', nothingRuns: 'No hook and no MCP server: nothing starts by itself. If the package has scripts, your assistant runs them only for a task you give it.', check: 'Security check', ok: 'Nothing to report.', blocked: 'The security check blocks this package: it cannot be installed.', findings: '{0} critical, {1} warning(s)', plan: 'Plan — nothing is written yet', planTools: 'Tools:', write: 'Files written or changed', removeFiles: 'Files removed', config: 'Configuration files changed', apply: 'Apply this plan', cancel: 'Cancel', conflicts: 'These files were edited by hand: install from the editor or the command line to decide about them.', done: 'Done: {0} file(s) written, {1} removed.', loading: 'Loading…', error: 'Error', skills: 'Skills', agents: 'Agents', commands: 'Commands', instructions: 'Instructions', hooks: 'Hooks', mcp: 'MCP servers', hook: 'Hook', server: 'MCP server', files: 'Files', nothingToDo: 'Nothing to do: everything is up to date.', rated: 'Rated {0} out of 5 ({1})', ghStars: '{0} stars on GitHub', installed: '{0} installs' },
-    fr: { search: 'Rechercher dans le catalogue', all: 'Tous les outils', noResult: 'Aucun paquet trouvé.', install: 'Installer', update: 'Mettre à jour', remove: 'Retirer', back: '← Retour', seePage: 'Voir sur Agenteca', installs: 'Ce qu’il installe', runs: 'Ce qui pourra s’exécuter sur cette machine', nothingRuns: 'Aucun hook ni serveur MCP : rien ne se lance tout seul. Si le paquet a des scripts, votre assistant ne les lance que pour une tâche que vous lui confiez.', check: 'Contrôle de sécurité', ok: 'Rien à signaler.', blocked: 'Le contrôle de sécurité bloque ce paquet : il ne peut pas être installé.', findings: '{0} critique(s), {1} avertissement(s)', plan: 'Plan — rien n’est encore écrit', planTools: 'Outils :', write: 'Fichiers écrits ou modifiés', removeFiles: 'Fichiers retirés', config: 'Fichiers de configuration modifiés', apply: 'Appliquer ce plan', cancel: 'Annuler', conflicts: 'Ces fichiers ont été modifiés à la main : installez depuis l’éditeur ou la ligne de commande pour en décider.', done: 'Fait : {0} fichier(s) écrit(s), {1} retiré(s).', loading: 'Chargement…', error: 'Erreur', skills: 'Skills', agents: 'Agents', commands: 'Commandes', instructions: 'Instructions', hooks: 'Hooks', mcp: 'Serveurs MCP', hook: 'Hook', server: 'Serveur MCP', files: 'Fichiers', nothingToDo: 'Rien à faire : tout est à jour.', rated: 'Noté {0} sur 5 ({1})', ghStars: '{0} étoiles sur GitHub', installed: '{0} installations' },
-    es: { search: 'Buscar en el catálogo', all: 'Todas las herramientas', noResult: 'No se encontró ningún paquete.', install: 'Instalar', update: 'Actualizar', remove: 'Quitar', back: '← Volver', seePage: 'Ver en Agenteca', installs: 'Lo que instala', runs: 'Lo que podrá ejecutarse en esta máquina', nothingRuns: 'Ningún hook ni servidor MCP: nada se inicia por sí solo. Si el paquete tiene scripts, tu asistente solo los ejecuta para una tarea que le encargas.', check: 'Comprobación de seguridad', ok: 'Nada que señalar.', blocked: 'La comprobación de seguridad bloquea este paquete: no se puede instalar.', findings: '{0} crítico(s), {1} advertencia(s)', plan: 'Plan — todavía no se escribe nada', planTools: 'Herramientas:', write: 'Archivos escritos o modificados', removeFiles: 'Archivos eliminados', config: 'Archivos de configuración modificados', apply: 'Aplicar este plan', cancel: 'Cancelar', conflicts: 'Estos archivos se editaron a mano: instala desde el editor o la línea de comandos para decidir sobre ellos.', done: 'Hecho: {0} archivo(s) escrito(s), {1} eliminado(s).', loading: 'Cargando…', error: 'Error', skills: 'Skills', agents: 'Agentes', commands: 'Comandos', instructions: 'Instrucciones', hooks: 'Hooks', mcp: 'Servidores MCP', hook: 'Hook', server: 'Servidor MCP', files: 'Archivos', nothingToDo: 'Nada que hacer: todo está al día.', rated: 'Valorado con {0} de 5 ({1})', ghStars: '{0} estrellas en GitHub', installed: '{0} instalaciones' },
-    zh: { search: '搜索目录', all: '所有工具', noResult: '没有找到软件包。', install: '安装', update: '更新', remove: '移除', back: '← 返回', seePage: '在 Agenteca 上查看', installs: '它会安装什么', runs: '可能在此电脑上运行的内容', nothingRuns: '没有钩子，也没有 MCP 服务器：不会自行启动任何程序。如果软件包带有脚本，你的助手只会在你交给它任务时运行它们。', check: '安全检查', ok: '没有发现问题。', blocked: '安全检查拦截了这个软件包：无法安装。', findings: '{0} 个严重问题，{1} 个警告', plan: '计划 — 尚未写入任何内容', planTools: '工具：', write: '写入或修改的文件', removeFiles: '删除的文件', config: '修改的配置文件', apply: '应用此计划', cancel: '取消', conflicts: '这些文件曾被手动修改：请在编辑器或命令行中安装，以决定如何处理它们。', done: '完成：写入 {0} 个文件，删除 {1} 个。', loading: '加载中…', error: '错误', skills: '技能', agents: '智能体', commands: '命令', instructions: '说明', hooks: '钩子', mcp: 'MCP 服务器', hook: '钩子', server: 'MCP 服务器', files: '文件', nothingToDo: '无需操作：全部已是最新。', rated: '评分 {0}/5（{1}）', ghStars: 'GitHub 上 {0} 颗星', installed: '{0} 次安装' },
-    hi: { search: 'कैटलॉग में खोजें', all: 'सभी टूल', noResult: 'कोई पैकेज नहीं मिला।', install: 'इंस्टॉल करें', update: 'अपडेट करें', remove: 'हटाएँ', back: '← वापस', seePage: 'Agenteca पर देखें', installs: 'यह क्या इंस्टॉल करता है', runs: 'इस मशीन पर क्या चल सकता है', nothingRuns: 'कोई हुक और कोई MCP सर्वर नहीं: अपने-आप कुछ शुरू नहीं होता। अगर पैकेज में स्क्रिप्ट हैं, तो आपका सहायक उन्हें केवल आपके दिए काम के लिए चलाता है।', check: 'सुरक्षा जाँच', ok: 'कुछ भी आपत्तिजनक नहीं।', blocked: 'सुरक्षा जाँच इस पैकेज को रोकती है: इसे इंस्टॉल नहीं किया जा सकता।', findings: '{0} गंभीर, {1} चेतावनी', plan: 'योजना — अभी कुछ भी नहीं लिखा गया', planTools: 'टूल:', write: 'लिखी या बदली गई फ़ाइलें', removeFiles: 'हटाई गई फ़ाइलें', config: 'बदली गई कॉन्फ़िगरेशन फ़ाइलें', apply: 'यह योजना लागू करें', cancel: 'रद्द करें', conflicts: 'ये फ़ाइलें हाथ से बदली गई थीं: इनके बारे में तय करने के लिए एडिटर या कमांड लाइन से इंस्टॉल करें।', done: 'हो गया: {0} फ़ाइलें लिखी गईं, {1} हटाई गईं।', loading: 'लोड हो रहा है…', error: 'त्रुटि', skills: 'स्किल', agents: 'एजेंट', commands: 'कमांड', instructions: 'निर्देश', hooks: 'हुक', mcp: 'MCP सर्वर', hook: 'हुक', server: 'MCP सर्वर', files: 'फ़ाइलें', nothingToDo: 'कुछ करने की ज़रूरत नहीं: सब कुछ अद्यतन है।', rated: '5 में से {0} रेटिंग ({1})', ghStars: 'GitHub पर {0} स्टार', installed: '{0} इंस्टॉल' },
+    en: { search: 'Search the catalog', all: 'All tools', every: 'All {0} tools', more: 'More tools', fewer: 'Fewer tools', noResult: 'No package found.', install: 'Install', update: 'Update', remove: 'Remove', back: '← Back', seePage: 'See on Agenteca', installs: 'What it installs', runs: 'What can run on this machine', nothingRuns: 'No hook and no MCP server: nothing starts by itself. If the package has scripts, your assistant runs them only for a task you give it.', check: 'Security check', ok: 'Nothing to report.', blocked: 'The security check blocks this package: it cannot be installed.', findings: '{0} critical, {1} warning(s)', plan: 'Plan — nothing is written yet', planTools: 'Tools:', write: 'Files written or changed', removeFiles: 'Files removed', config: 'Configuration files changed', apply: 'Apply this plan', cancel: 'Cancel', conflicts: 'These files were edited by hand: install from the editor or the command line to decide about them.', done: 'Done: {0} file(s) written, {1} removed.', loading: 'Loading…', error: 'Error', skills: 'Skills', agents: 'Agents', commands: 'Commands', instructions: 'Instructions', hooks: 'Hooks', mcp: 'MCP servers', hook: 'Hook', server: 'MCP server', files: 'Files', nothingToDo: 'Nothing to do: everything is up to date.', rated: 'Rated {0} out of 5 ({1})', ghStars: '{0} stars on GitHub', installed: '{0} installs' },
+    fr: { search: 'Rechercher dans le catalogue', all: 'Tous les outils', every: 'Les {0} outils', more: 'Plus d’outils', fewer: 'Moins d’outils', noResult: 'Aucun paquet trouvé.', install: 'Installer', update: 'Mettre à jour', remove: 'Retirer', back: '← Retour', seePage: 'Voir sur Agenteca', installs: 'Ce qu’il installe', runs: 'Ce qui pourra s’exécuter sur cette machine', nothingRuns: 'Aucun hook ni serveur MCP : rien ne se lance tout seul. Si le paquet a des scripts, votre assistant ne les lance que pour une tâche que vous lui confiez.', check: 'Contrôle de sécurité', ok: 'Rien à signaler.', blocked: 'Le contrôle de sécurité bloque ce paquet : il ne peut pas être installé.', findings: '{0} critique(s), {1} avertissement(s)', plan: 'Plan — rien n’est encore écrit', planTools: 'Outils :', write: 'Fichiers écrits ou modifiés', removeFiles: 'Fichiers retirés', config: 'Fichiers de configuration modifiés', apply: 'Appliquer ce plan', cancel: 'Annuler', conflicts: 'Ces fichiers ont été modifiés à la main : installez depuis l’éditeur ou la ligne de commande pour en décider.', done: 'Fait : {0} fichier(s) écrit(s), {1} retiré(s).', loading: 'Chargement…', error: 'Erreur', skills: 'Skills', agents: 'Agents', commands: 'Commandes', instructions: 'Instructions', hooks: 'Hooks', mcp: 'Serveurs MCP', hook: 'Hook', server: 'Serveur MCP', files: 'Fichiers', nothingToDo: 'Rien à faire : tout est à jour.', rated: 'Noté {0} sur 5 ({1})', ghStars: '{0} étoiles sur GitHub', installed: '{0} installations' },
+    es: { search: 'Buscar en el catálogo', all: 'Todas las herramientas', every: 'Las {0} herramientas', more: 'Más herramientas', fewer: 'Menos herramientas', noResult: 'No se encontró ningún paquete.', install: 'Instalar', update: 'Actualizar', remove: 'Quitar', back: '← Volver', seePage: 'Ver en Agenteca', installs: 'Lo que instala', runs: 'Lo que podrá ejecutarse en esta máquina', nothingRuns: 'Ningún hook ni servidor MCP: nada se inicia por sí solo. Si el paquete tiene scripts, tu asistente solo los ejecuta para una tarea que le encargas.', check: 'Comprobación de seguridad', ok: 'Nada que señalar.', blocked: 'La comprobación de seguridad bloquea este paquete: no se puede instalar.', findings: '{0} crítico(s), {1} advertencia(s)', plan: 'Plan — todavía no se escribe nada', planTools: 'Herramientas:', write: 'Archivos escritos o modificados', removeFiles: 'Archivos eliminados', config: 'Archivos de configuración modificados', apply: 'Aplicar este plan', cancel: 'Cancelar', conflicts: 'Estos archivos se editaron a mano: instala desde el editor o la línea de comandos para decidir sobre ellos.', done: 'Hecho: {0} archivo(s) escrito(s), {1} eliminado(s).', loading: 'Cargando…', error: 'Error', skills: 'Skills', agents: 'Agentes', commands: 'Comandos', instructions: 'Instrucciones', hooks: 'Hooks', mcp: 'Servidores MCP', hook: 'Hook', server: 'Servidor MCP', files: 'Archivos', nothingToDo: 'Nada que hacer: todo está al día.', rated: 'Valorado con {0} de 5 ({1})', ghStars: '{0} estrellas en GitHub', installed: '{0} instalaciones' },
+    zh: { search: '搜索目录', all: '所有工具', every: '全部 {0} 个工具', more: '更多工具', fewer: '收起工具', noResult: '没有找到软件包。', install: '安装', update: '更新', remove: '移除', back: '← 返回', seePage: '在 Agenteca 上查看', installs: '它会安装什么', runs: '可能在此电脑上运行的内容', nothingRuns: '没有钩子，也没有 MCP 服务器：不会自行启动任何程序。如果软件包带有脚本，你的助手只会在你交给它任务时运行它们。', check: '安全检查', ok: '没有发现问题。', blocked: '安全检查拦截了这个软件包：无法安装。', findings: '{0} 个严重问题，{1} 个警告', plan: '计划 — 尚未写入任何内容', planTools: '工具：', write: '写入或修改的文件', removeFiles: '删除的文件', config: '修改的配置文件', apply: '应用此计划', cancel: '取消', conflicts: '这些文件曾被手动修改：请在编辑器或命令行中安装，以决定如何处理它们。', done: '完成：写入 {0} 个文件，删除 {1} 个。', loading: '加载中…', error: '错误', skills: '技能', agents: '智能体', commands: '命令', instructions: '说明', hooks: '钩子', mcp: 'MCP 服务器', hook: '钩子', server: 'MCP 服务器', files: '文件', nothingToDo: '无需操作：全部已是最新。', rated: '评分 {0}/5（{1}）', ghStars: 'GitHub 上 {0} 颗星', installed: '{0} 次安装' },
+    hi: { search: 'कैटलॉग में खोजें', all: 'सभी टूल', every: 'सभी {0} टूल', more: 'और टूल', fewer: 'कम टूल', noResult: 'कोई पैकेज नहीं मिला।', install: 'इंस्टॉल करें', update: 'अपडेट करें', remove: 'हटाएँ', back: '← वापस', seePage: 'Agenteca पर देखें', installs: 'यह क्या इंस्टॉल करता है', runs: 'इस मशीन पर क्या चल सकता है', nothingRuns: 'कोई हुक और कोई MCP सर्वर नहीं: अपने-आप कुछ शुरू नहीं होता। अगर पैकेज में स्क्रिप्ट हैं, तो आपका सहायक उन्हें केवल आपके दिए काम के लिए चलाता है।', check: 'सुरक्षा जाँच', ok: 'कुछ भी आपत्तिजनक नहीं।', blocked: 'सुरक्षा जाँच इस पैकेज को रोकती है: इसे इंस्टॉल नहीं किया जा सकता।', findings: '{0} गंभीर, {1} चेतावनी', plan: 'योजना — अभी कुछ भी नहीं लिखा गया', planTools: 'टूल:', write: 'लिखी या बदली गई फ़ाइलें', removeFiles: 'हटाई गई फ़ाइलें', config: 'बदली गई कॉन्फ़िगरेशन फ़ाइलें', apply: 'यह योजना लागू करें', cancel: 'रद्द करें', conflicts: 'ये फ़ाइलें हाथ से बदली गई थीं: इनके बारे में तय करने के लिए एडिटर या कमांड लाइन से इंस्टॉल करें।', done: 'हो गया: {0} फ़ाइलें लिखी गईं, {1} हटाई गईं।', loading: 'लोड हो रहा है…', error: 'त्रुटि', skills: 'स्किल', agents: 'एजेंट', commands: 'कमांड', instructions: 'निर्देश', hooks: 'हुक', mcp: 'MCP सर्वर', hook: 'हुक', server: 'MCP सर्वर', files: 'फ़ाइलें', nothingToDo: 'कुछ करने की ज़रूरत नहीं: सब कुछ अद्यतन है।', rated: '5 में से {0} रेटिंग ({1})', ghStars: 'GitHub पर {0} स्टार', installed: '{0} इंस्टॉल' },
   };
-  const TOOLS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['copilot', 'Copilot'], ['cursor', 'Cursor'], ['opencode', 'OpenCode']];
+  const TOOLS = [
+    ['claude', 'Claude Code'], ['codex', 'Codex'], ['copilot', 'Copilot'], ['cursor', 'Cursor'], ['gemini', 'Gemini CLI'],
+    ['opencode', 'OpenCode'], ['antigravity', 'Antigravity'], ['codebuddy', 'CodeBuddy'], ['deepseek', 'DeepSeek Harness'],
+    ['junie', 'Junie (JetBrains)'], ['kimi', 'Kimi Code'], ['mistral', 'Mistral Vibe'], ['qoder', 'Qoder'],
+    ['qwen', 'Qwen Code'], ['trae', 'TRAE'], ['zcode', 'ZCode'],
+  ];
+  /** Always shown as filters; the others appear once chosen, or when the whole list is opened. */
+  const MAIN_TOOLS = 5;
   let s = TEXT.en;
   const fmt = (m, ...args) => m.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? ''));
 
@@ -161,11 +177,23 @@ code, pre { font-family: var(--mono); font-size: 12px; }
     return h('span', { class: large ? 'icon large' : 'icon', 'aria-hidden': 'true', style: `background:linear-gradient(135deg,hsl(${n} 70% 48%),hsl(${(n + 40) % 360} 75% 45%))` },
       words.slice(0, 2).map((w) => w[0].toUpperCase()).join('') || name.slice(0, 1).toUpperCase());
   };
-  const toolDots = (tools) => h('span', { class: 'meta' }, (tools || []).map((t) => h('span', { class: `dot ${t}`, title: t })));
+  const dot = (id) => h('span', { class: 'dot', style: `background:var(--${id})` });
+  const labelOf = (id) => (TOOLS.find((t) => t[0] === id) || [id, id])[1];
+  /** Tools of a package: a few names say it better than dots, and "all of them" better than a list. */
+  const toolsLine = (tools) => {
+    const known = TOOLS.filter(([id]) => (tools || []).includes(id));
+    if (known.length === 0) return null;
+    if (known.length === TOOLS.length) return h('span', { class: 'pop' }, h('span', { class: 'dot every' }), ' ', fmt(s.every, TOOLS.length));
+    const names = known.map(([, label]) => label).join(', ');
+    return h('span', { class: 'dots', role: 'img', 'aria-label': names, title: names }, known.map(([id]) => dot(id)));
+  };
+  /** The name of a branch ("main") says nothing as a version. */
+  const versionOf = (version) => (version && /\d/.test(version) ? version : null);
 
   let query = '';
   let filter = '';
   let results = [];
+  let everyTool = false;
 
   function catalogView() {
     const input = h('input', { class: 'search', type: 'search', value: query, placeholder: s.search, 'aria-label': s.search });
@@ -176,15 +204,20 @@ code, pre { font-family: var(--mono); font-size: 12px; }
     });
     const pills = h('div', { class: 'pills', role: 'group' },
       h('button', { class: 'pill', 'aria-pressed': String(!filter), onclick: () => { filter = ''; search(); } }, s.all),
-      TOOLS.map(([id, label]) => h('button', { class: 'pill', 'aria-pressed': String(filter === id), onclick: () => { filter = filter === id ? '' : id; search(); } }, h('span', { class: `dot ${id}` }), label)));
+      TOOLS.filter(([id], i) => everyTool || i < MAIN_TOOLS || filter === id).map(([id, label]) =>
+        h('button', { class: 'pill', 'aria-pressed': String(filter === id), onclick: () => { filter = filter === id ? '' : id; search(); } }, dot(id), label)),
+      h('button', { class: 'pill more', 'aria-expanded': String(everyTool), onclick: () => { everyTool = !everyTool; show(catalogView()); app.querySelector('.more').focus(); } },
+        everyTool ? s.fewer : `${s.more} (${TOOLS.length - MAIN_TOOLS - (TOOLS.findIndex((t) => t[0] === filter) >= MAIN_TOOLS ? 1 : 0)})`));
     const list = results.length === 0
       ? h('p', { class: 'muted' }, s.noResult)
       : h('ul', { class: 'grid' }, results.map((r) => h('li', {}, h('article', { class: 'card' },
           h('div', { class: 'top' }, icon(r.name), h('div', {}, h('button', { class: 'name', onclick: () => openPackage(r) }, r.title || r.name), r.title ? h('div', { class: 'tech' }, r.name) : null)),
           h('p', { class: 'desc' }, r.description || ''),
-          h('div', { class: 'meta' }, toolDots(r.tools), r.version ? h('span', {}, r.version) : null, popularity(r)),
-          h('div', { class: 'actions', style: 'margin-top:0' }, h('button', { class: 'btn accent', onclick: () => plan('package_install', r) }, s.install))))));
-    return [h('div', { class: 'bar' }, h('span', { class: 'brand' }, h('span', { class: 'mark' }, 'A'), 'Agenteca'), input), pills, list];
+          h('div', { class: 'foot' },
+            h('div', { class: 'meta' }, toolsLine(r.tools), versionOf(r.version) ? h('span', {}, r.version) : null, popularity(r)),
+            h('button', { class: 'btn accent', onclick: () => plan('package_install', r) }, s.install))))));
+    const mark = document.getElementById('mark').content.cloneNode(true);
+    return [h('div', { class: 'bar' }, h('span', { class: 'brand' }, mark, 'Agenteca'), input), pills, list];
   }
 
   /** Rating, GitHub stars and installs of a search result, when the catalog gives them. */
@@ -230,7 +263,7 @@ code, pre { font-family: var(--mono); font-size: 12px; }
       h('button', { class: 'back', onclick: () => { current = null; search(); } }, s.back),
       h('div', { class: 'head' }, icon(d.name, true), h('div', {},
         h('h1', {}, d.title || d.name),
-        h('p', {}, [d.title ? d.name : null, d.version, d.license].filter(Boolean).join(' · ')),
+        h('p', {}, [d.title ? d.name : null, versionOf(d.version), d.license].filter(Boolean).join(' · ')),
         h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:0' },
           h('button', { class: 'btn accent', disabled: sc.blocked || undefined, onclick: () => plan('package_install', { ref }) }, s.install),
           current && current.webUrl ? h('button', { class: 'btn', onclick: () => request('ui/open-link', { url: current.webUrl }) }, `${s.seePage} ↗`) : null))),
@@ -269,7 +302,7 @@ code, pre { font-family: var(--mono); font-size: 12px; }
     const sign = { create: '+', update: '~', conflict: '!' };
     const empty = files.length + removals.length + configs.length === 0;
     return [
-      h('div', { class: 'notice' }, h('b', {}, s.plan), h('div', { class: 'muted' }, s.planTools, ' ', (p.targets || []).map((t) => (TOOLS.find((x) => x[0] === t) || [t, t])[1]).join(', '))),
+      h('div', { class: 'notice' }, h('b', {}, s.plan), h('div', { class: 'muted' }, s.planTools, ' ', (p.targets || []).map(labelOf).join(', '))),
       empty ? h('p', {}, s.nothingToDo) : null,
       files.length ? [h('h2', {}, `${s.write} (${files.length})`), h('ul', { class: 'files' }, files.map((f) => h('li', { class: f.action }, `${sign[f.action] || '~'} ${f.path}`)))] : null,
       removals.length ? [h('h2', {}, `${s.removeFiles} (${removals.length})`), h('ul', { class: 'files' }, removals.map((r) => h('li', { class: 'remove' }, `- ${r.path}`)))] : null,
@@ -277,7 +310,7 @@ code, pre { font-family: var(--mono); font-size: 12px; }
       h('h2', {}, s.runs),
       (p.executables || []).length === 0 ? h('p', { class: 'muted' }, s.nothingRuns)
         : h('ul', { class: 'plain runs' }, p.executables.map((e) => h('li', {}, h('b', {}, `${e.kind === 'hook' ? s.hook : s.server} ${e.name}`), h('code', {}, `${e.command} (${e.target}, ${e.detail})`)))),
-      h('div', { class: `notice ${sc.blocked ? 'danger' : 'ok'}` }, h('b', {}, s.check), ' — ', sc.blocked ? s.blocked : (sc.summary.critical || 0) + (sc.summary.warning || 0) === 0 ? s.ok : fmt(s.findings, sc.summary.critical || 0, sc.summary.warning || 0)),
+      h('div', { class: `notice ${sc.blocked ? 'danger' : (sc.summary.critical || 0) + (sc.summary.warning || 0) > 0 ? 'warning' : 'ok'}` }, h('b', {}, s.check), ' — ', sc.blocked ? s.blocked : (sc.summary.critical || 0) + (sc.summary.warning || 0) === 0 ? s.ok : fmt(s.findings, sc.summary.critical || 0, sc.summary.warning || 0)),
       conflicts.length ? h('div', { class: 'notice warning' }, s.conflicts, h('ul', { class: 'plain' }, conflicts.map((c) => h('li', {}, h('code', {}, c.path))))) : null,
       h('div', { class: 'actions' },
         h('button', { class: 'btn', onclick: () => { pendingPlan = null; search(); } }, s.cancel),
@@ -343,7 +376,7 @@ code, pre { font-family: var(--mono); font-size: 12px; }
   show(h('p', { class: 'muted' }, s.loading));
   request('ui/initialize', {
     protocolVersion: '2026-01-26',
-    appInfo: { name: 'Agenteca catalog', version: '0.2.1' },
+    appInfo: { name: 'Agenteca catalog', version: '0.7.1' },
     appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
   }).then((result) => {
     applyContext(result && result.hostContext);

@@ -13,7 +13,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.7.0';
+export const SERVER_VERSION = '0.7.1';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension
@@ -43,7 +43,8 @@ export function defaultClientOptions(env: NodeJS.ProcessEnv = process.env): Ahub
   return { bin: process.execPath, binArgs: [path.join(path.dirname(client), 'bin.js')], env };
 }
 
-const toolEnum = z.enum([
+/** The tools of `ahub`; the interactive catalog offers the same ones. */
+export const toolEnum = z.enum([
   'claude',
   'codex',
   'copilot',
@@ -170,7 +171,8 @@ const TOOL_NAMES: Record<string, string> = {
 export function searchCard(r: SearchResultData): string {
   const head = [
     `**${r.name}**${r.title ? ` — ${r.title}` : ''}`,
-    r.version ? `v${r.version.replace(/^v/, '')}` : undefined,
+    // The name of a branch ("main") says nothing as a version.
+    r.version && /\d/.test(r.version) ? `v${r.version.replace(/^v/, '')}` : undefined,
     r.tools?.length ? r.tools.map((t) => TOOL_NAMES[t] ?? t).join(', ') : undefined,
     r.rating ? `★ ${r.rating.average.toFixed(1)}/5 (${r.rating.count})` : undefined,
     r.stars ? `GitHub ☆ ${r.stars}` : undefined,

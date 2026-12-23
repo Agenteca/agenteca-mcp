@@ -3,7 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { CATALOG_APP_URI, createServer, MCP_APP_MIME_TYPE } from '../src/server.js';
+import { CATALOG_APP_URI, createServer, MCP_APP_MIME_TYPE, SERVER_VERSION, toolEnum } from '../src/server.js';
 
 const HTML = readFileSync(new URL('../app/catalog.html', import.meta.url), 'utf8');
 
@@ -110,6 +110,7 @@ describe('catalog app in a host', () => {
     const h = host();
     const init = h.lastRequest('ui/initialize');
     expect(init.params.protocolVersion).toBe('2026-01-26');
+    expect(init.params.appInfo.version).toBe(SERVER_VERSION);
     h.answer('ui/initialize', { hostContext: { theme: 'dark', locale: 'fr-FR' } });
     await h.tick();
     expect(h.sent.some((m) => m.method === 'ui/notifications/initialized')).toBe(true);
@@ -127,6 +128,48 @@ describe('catalog app in a host', () => {
       '1\u202f234 étoiles sur GitHub',
       '5\u202f678 installations',
     ]);
+  });
+
+  it('names no branch as a version, and offers the 16 tools', async () => {
+    const h = host();
+    h.answer('ui/initialize', { hostContext: { locale: 'en' } });
+    await h.tick();
+    const [demo] = CATALOG.structuredContent.data.results;
+    const show = (change: object) =>
+      h.deliver({
+        jsonrpc: '2.0',
+        method: 'ui/notifications/tool-result',
+        params: { structuredContent: { data: { query: '', results: [{ ...demo, ...change }] } } },
+      });
+    show({ version: 'main', tools: [...toolEnum.options] });
+    expect(h.text()).not.toContain('main');
+    expect(h.text()).toContain('All 16 tools');
+    show({ version: '1.2.0', tools: ['claude', 'qwen'] });
+    expect(h.text()).toContain('1.2.0');
+    expect(h.window.document.querySelector('.dots')!.getAttribute('aria-label')).toBe(
+      'Claude Code, Qwen Code',
+    );
+
+    const pills = () => [...h.window.document.querySelectorAll('.pill')].map((e) => e.textContent!.trim());
+    expect(pills()).toEqual([
+      'All tools',
+      'Claude Code',
+      'Codex',
+      'Copilot',
+      'Cursor',
+      'Gemini CLI',
+      'More tools (11)',
+    ]);
+    h.click('More tools (11)');
+    expect(pills()).toHaveLength(18);
+    h.click('ZCode');
+    expect(h.lastRequest('tools/call').params).toEqual({
+      name: 'catalog_search',
+      arguments: { query: '', tool: 'zcode' },
+    });
+    // Closed again, the list keeps the tool in use.
+    h.click('Fewer tools');
+    expect(pills().slice(-2)).toEqual(['ZCode', 'More tools (10)']);
   });
 
   it('installs only after the user applies the plan it asked for', async () => {

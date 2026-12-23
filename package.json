@@ -1,6 +1,6 @@
 {
   "name": "@agenteca/mcp",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Agenteca MCP server: search, read, install, update and remove agent packages from any MCP-compatible tool.",
   "license": "Apache-2.0",
   "author": "Agenteca <agenteca@proton.me>",

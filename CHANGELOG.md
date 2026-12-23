@@ -5,6 +5,18 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-23
+
+### Changed
+
+- The interactive catalog looks like the app again: descriptions hold in three lines (the page of a package keeps the whole text), the button is next to the numbers, and the logo is the current one.
+
+### Fixed
+
+- The interactive catalog offers the 16 tools as filters, no longer 5, and says "All 16 tools" when a package works with each of them.
+- The name of a branch ("main") is no longer shown as the version of a package, in the interactive catalog and in the text of a search.
+- A plan whose security check has warnings is no longer framed in green.
+
 ## [0.7.0] - 2026-12-23
 
 ### Added
