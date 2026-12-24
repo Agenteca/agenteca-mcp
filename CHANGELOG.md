@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-24
+
+### Changed
+
+- ahub 0.8.0: the security check speaks in plain words, and what each finding means for the user is in its message.
+
 ### Security
 
 - zod 4: earlier versions can exhaust the memory while they check a large list. The tools and their parameters are the same.
