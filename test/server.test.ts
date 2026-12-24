@@ -193,6 +193,21 @@ describe('serveur MCP Agenteca', () => {
     expect(await listTree(project)).toEqual(['apm.lock.yaml', 'apm.yml']);
   });
 
+  it('names the tools a plan is for, not every tool of the project', async () => {
+    const { call, project } = await setup();
+    await mkdir(path.join(project, '.claude'));
+    await mkdir(path.join(project, '.codex'));
+    const both = await call('package_install', { packages: ['acme/demo-pack'], tools: ['claude', 'codex'] });
+    expect(both.text).toContain('Target tools: claude, codex (scope: project)');
+    await call('package_install', {
+      packages: ['acme/demo-pack'],
+      tools: ['claude', 'codex'],
+      planHash: both.data.planHash,
+    });
+    const one = await call('package_install', { packages: ['acme/demo-pack'], tools: ['claude'] });
+    expect(one.text).toContain('Target tools: claude (scope: project)');
+  });
+
   it('does not allow overriding a blocking scan', async () => {
     const hidden = [...'evil'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
     const { call, project } = await setup({

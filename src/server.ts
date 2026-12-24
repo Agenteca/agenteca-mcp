@@ -97,7 +97,7 @@ function success(text: string, envelope: Envelope<unknown>): Result {
 /** Text of the plan, written to be shown as is to the user before agreement. */
 export function describePlan(plan: ChangeData): string {
   const lines: string[] = [
-    `Target tools: ${plan.targets.join(', ')} (scope: ${plan.scope === 'user' ? 'user' : 'project'})`,
+    `Target tools: ${(plan.appliesTo ?? plan.targets).join(', ')} (scope: ${plan.scope === 'user' ? 'user' : 'project'})`,
   ];
   for (const p of plan.packages) {
     if (p.change !== 'unchanged')

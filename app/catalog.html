@@ -302,7 +302,7 @@ code, pre { font-family: var(--mono); font-size: 12px; }
     const sign = { create: '+', update: '~', conflict: '!' };
     const empty = files.length + removals.length + configs.length === 0;
     return [
-      h('div', { class: 'notice' }, h('b', {}, s.plan), h('div', { class: 'muted' }, s.planTools, ' ', (p.targets || []).map(labelOf).join(', '))),
+      h('div', { class: 'notice' }, h('b', {}, s.plan), h('div', { class: 'muted' }, s.planTools, ' ', (p.appliesTo || p.targets || []).map(labelOf).join(', '))),
       empty ? h('p', {}, s.nothingToDo) : null,
       files.length ? [h('h2', {}, `${s.write} (${files.length})`), h('ul', { class: 'files' }, files.map((f) => h('li', { class: f.action }, `${sign[f.action] || '~'} ${f.path}`)))] : null,
       removals.length ? [h('h2', {}, `${s.removeFiles} (${removals.length})`), h('ul', { class: 'files' }, removals.map((r) => h('li', { class: 'remove' }, `- ${r.path}`)))] : null,
