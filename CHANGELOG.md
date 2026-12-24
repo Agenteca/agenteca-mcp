@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
 ### Fixed
 
 - The plan of an installation, an update or a removal names the tools it is for, not every tool of the project.
