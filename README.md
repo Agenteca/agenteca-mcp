@@ -12,7 +12,7 @@ It contains no installation logic: each tool calls the `ahub --json` CLI and rel
 
 The server is listed on [Glama](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp). There you can browse its tools, check its quality score, and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector).
 
-To search the catalog from a chat without installing anything, connect your client to the hosted, read-only server: `https://agenteca.org/mcp` (Streamable HTTP, no sign-in).
+To search the catalog from a chat without installing anything, connect your client to the hosted, read-only server: `https://agenteca.org/mcp` (Streamable HTTP, no sign-in). [How to connect it, its tools and troubleshooting](docs/hosted-server.md).
 
 ## Configuration
 
@@ -81,7 +81,7 @@ Built with `@modelcontextprotocol/sdk` 1.x. SDK 2.x (stateless specification of 
 
 Checked by the tests: an SDK MCP client, in memory and through the binary over stdio. Not checked: actual use inside Claude Code, Codex, Copilot and Cursor.
 
-`server.json` prepares publication on the official MCP registry; nothing is published there.
+`server.json` describes the server on the official MCP registry, as `io.github.Agenteca/agenteca-mcp`.
 
 ## Development
 
