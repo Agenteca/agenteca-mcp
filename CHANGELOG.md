@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-25
+
+### Changed
+
+- The first installation from a large repository downloads what the package needs only: seconds instead of a minute for the largest ones.
+
+### Fixed
+
+- Removing a package takes away the `opencode.json` created for it.
+
 ## [0.8.1] - 2026-12-24
 
 ### Fixed
