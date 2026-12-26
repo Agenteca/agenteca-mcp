@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-26
+
+### Fixed
+
+- The files that a skill, an agent or a command names outside its folder are installed with it, in `.agents/shared/` (`ahub` 0.8.5).
+
 ## [0.8.3] - 2026-12-26
 
 ### Changed
