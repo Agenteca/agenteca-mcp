@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+### Changed
+
+- A pack is installed without the online services its extensions would connect by themselves; the plan names what is left out (`ahub` 0.9.0).
+
+### Fixed
+
+- A skill without a name in its `SKILL.md` gets the name of its folder, instead of being refused.
+
 ## [0.8.5] - 2026-12-26
 
 ### Fixed
