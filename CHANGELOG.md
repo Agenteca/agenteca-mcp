@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
+### Added
+
+- The search and the pages of packages include the private catalogs of the Agenteca servers you signed in to with `ahub login --registry <name>` (`ahub` 0.10.0).
+
+### Fixed
+
+- Private repositories install with the sign-ins that git has saved on the computer, on GitLab (subgroups included), Azure DevOps and Bitbucket too.
+
 ## [0.9.0] - 2026-12-26
 
 ### Changed
