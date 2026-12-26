@@ -13,7 +13,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.8.4';
+export const SERVER_VERSION = '0.8.5';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension
@@ -128,15 +128,18 @@ export function describePlan(plan: ChangeData): string {
       'Configuration files modified:',
       ...configs.map((c) => `  ${c.path}: ${c.changes.join(', ')}`),
     );
-  if (plan.executables.length > 0) {
+  const starts = plan.executables.filter((e) => !e.alreadyInstalled);
+  if (starts.length > 0) {
     lines.push(
       'Executable items (commands run on the machine):',
-      ...plan.executables.map(
+      ...starts.map(
         (e) =>
           `  ${e.kind === 'hook' ? 'hook' : 'MCP server'} ${e.name} [${e.target}, ${e.detail}]: ${e.command}`,
       ),
     );
   }
+  const there = plan.executables.length - starts.length;
+  if (there > 0) lines.push(`Executable items already installed, not changed by this plan: ${there}`);
   const s = plan.scan.summary;
   lines.push(`Security scan: ${s.critical} critical, ${s.warning} warning(s), ${s.info} informational`);
   for (const f of plan.scan.findings)

@@ -301,6 +301,8 @@ code, pre { font-family: var(--mono); font-size: 12px; }
     const sc = p.scan || { summary: {}, findings: [] };
     const sign = { create: '+', update: '~', conflict: '!' };
     const empty = files.length + removals.length + configs.length === 0;
+    // Those of the packages already in place are not changed by this plan.
+    const starts = (p.executables || []).filter((e) => !e.alreadyInstalled);
     return [
       h('div', { class: 'notice' }, h('b', {}, s.plan), h('div', { class: 'muted' }, s.planTools, ' ', (p.appliesTo || p.targets || []).map(labelOf).join(', '))),
       empty ? h('p', {}, s.nothingToDo) : null,
@@ -308,8 +310,8 @@ code, pre { font-family: var(--mono); font-size: 12px; }
       removals.length ? [h('h2', {}, `${s.removeFiles} (${removals.length})`), h('ul', { class: 'files' }, removals.map((r) => h('li', { class: 'remove' }, `- ${r.path}`)))] : null,
       configs.length ? [h('h2', {}, s.config), h('ul', { class: 'files' }, configs.map((c) => h('li', { class: 'update' }, `~ ${c.path} — ${(c.changes || []).join(', ')}`)))] : null,
       h('h2', {}, s.runs),
-      (p.executables || []).length === 0 ? h('p', { class: 'muted' }, s.nothingRuns)
-        : h('ul', { class: 'plain runs' }, p.executables.map((e) => h('li', {}, h('b', {}, `${e.kind === 'hook' ? s.hook : s.server} ${e.name}`), h('code', {}, `${e.command} (${e.target}, ${e.detail})`)))),
+      starts.length === 0 ? h('p', { class: 'muted' }, s.nothingRuns)
+        : h('ul', { class: 'plain runs' }, starts.map((e) => h('li', {}, h('b', {}, `${e.kind === 'hook' ? s.hook : s.server} ${e.name}`), h('code', {}, `${e.command} (${e.target}, ${e.detail})`)))),
       h('div', { class: `notice ${sc.blocked ? 'danger' : (sc.summary.critical || 0) + (sc.summary.warning || 0) > 0 ? 'warning' : 'ok'}` }, h('b', {}, s.check), ' — ', sc.blocked ? s.blocked : (sc.summary.critical || 0) + (sc.summary.warning || 0) === 0 ? s.ok : fmt(s.findings, sc.summary.critical || 0, sc.summary.warning || 0)),
       conflicts.length ? h('div', { class: 'notice warning' }, s.conflicts, h('ul', { class: 'plain' }, conflicts.map((c) => h('li', {}, h('code', {}, c.path))))) : null,
       h('div', { class: 'actions' },
@@ -376,7 +378,7 @@ code, pre { font-family: var(--mono); font-size: 12px; }
   show(h('p', { class: 'muted' }, s.loading));
   request('ui/initialize', {
     protocolVersion: '2026-01-26',
-    appInfo: { name: 'Agenteca catalog', version: '0.8.4' },
+    appInfo: { name: 'Agenteca catalog', version: '0.8.5' },
     appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
   }).then((result) => {
     applyContext(result && result.hostContext);

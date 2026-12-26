@@ -202,11 +202,19 @@ describe('catalog app in a host', () => {
     const h = host();
     h.answer('ui/initialize', {});
     await h.tick();
+    const item = { kind: 'mcp', target: 'claude', detail: 'http' };
+    const executables = [
+      { ...item, name: 'tracker', command: 'https://tracker.example/mcp' },
+      { ...item, name: 'slack', command: 'https://mcp.slack.com/mcp', alreadyInstalled: true },
+    ];
     h.deliver({
       jsonrpc: '2.0',
       method: 'ui/notifications/tool-result',
-      params: { structuredContent: { data: PLAN } },
+      params: { structuredContent: { data: { ...PLAN, executables } } },
     });
+    expect(h.text()).toContain('https://tracker.example/mcp');
+    // Of a package already in place.
+    expect(h.text()).not.toContain('slack');
     expect(h.text()).toContain('Plan — nothing is written yet');
     expect([...h.window.document.querySelectorAll('button')].map((b) => b.textContent)).not.toContain(
       'Apply this plan',

@@ -208,6 +208,25 @@ describe('serveur MCP Agenteca', () => {
     expect(one.text).toContain('Target tools: claude (scope: project)');
   });
 
+  it('does not list what the packages already in place start', async () => {
+    const { call, project } = await setup();
+    await mkdir(path.join(project, '.claude'));
+    const first = await call('package_install', { packages: ['acme/demo-pack'] });
+    expect(first.text).toContain('Executable items (commands run on the machine):');
+    expect(first.text).not.toContain('already installed');
+    await call('package_install', { packages: ['acme/demo-pack'], planHash: first.data.planHash });
+    const again = await call('package_install', { packages: ['acme/demo-pack'] });
+    expect(again.text).not.toContain('Executable items (commands run on the machine):');
+    expect(again.text).toMatch(/already installed, not changed by this plan: [1-9]/);
+    // The lockfile says it is installed, the project does not have it any more: it is listed again.
+    await rm(path.join(project, '.claude'), { recursive: true });
+    await mkdir(path.join(project, '.claude'));
+    await rm(path.join(project, '.mcp.json'), { force: true });
+    const gone = await call('package_install', { packages: ['acme/demo-pack'] });
+    expect(gone.text).toContain('Executable items (commands run on the machine):');
+    expect(gone.text).not.toContain('already installed');
+  });
+
   it('does not allow overriding a blocking scan', async () => {
     const hidden = [...'evil'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
     const { call, project } = await setup({

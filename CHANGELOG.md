@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-26
+
+### Fixed
+
+- A plan no longer lists the programs and online services of the packages already installed: it says how many there are. Adding a package to a project that had others showed theirs as if it brought them.
+
 ## [0.8.4] - 2026-12-26
 
 ### Fixed
