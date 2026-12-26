@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-26
+
+### Changed
+
+- Uses `ahub` 0.8.4: a project where the `apm` tool of Microsoft (1.0) has run works again, the license of a skill is installed next to it, and MCP servers without an address are left out.
+
 ## [0.8.2] - 2026-12-25
 
 ### Changed
