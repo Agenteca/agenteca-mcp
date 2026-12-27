@@ -1,7 +1,8 @@
-import { git } from '@agenteca/core';
+import { contentFingerprint, git } from '@agenteca/core';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -334,6 +335,83 @@ describe('serveur MCP Agenteca', () => {
       expect(info.structuredContent.data.name).toBe('demo-pack');
     } finally {
       await client.close();
+    }
+  });
+});
+
+describe('private spaces', () => {
+  it('lists and installs their extensions, and passes their rules on to the model', async () => {
+    const space = 'acme-1a2b3c4d';
+    const text = '---\nname: invoices\ndescription: Checks invoices.\n---\n\nCheck them.\n';
+    const extension = {
+      id: 12,
+      name: 'invoices',
+      description: 'Checks invoices.',
+      fingerprint: contentFingerprint([{ relPath: 'SKILL.md', bytes: Buffer.from(text) }]),
+      reference: `invoices@${space}`,
+      tools: ['claude'],
+      scan: 'clean',
+    };
+    const http = createHttpServer((req, res) => {
+      const { pathname } = new URL(req.url!, 'http://x');
+      const answers: Record<string, unknown> = {
+        '/api/v1/me': { login: 'bob' },
+        '/api/v1/packages': { items: [{ id: 1, name: 'demo-pack', source: 'acme/demo-pack' }] },
+        '/api/v1/spaces': {
+          items: [{ slug: space, name: 'Acme', role: 'member', publicCatalog: 'accepted' }],
+        },
+        [`/api/v1/spaces/${space}/catalog`]: { rule: 'accepted', accepted: [] },
+        [`/api/v1/spaces/${space}/extensions`]: { items: [extension] },
+        [`/api/v1/spaces/${space}/extensions/12`]: extension,
+        [`/api/v1/spaces/${space}/extensions/12/files`]: {
+          ...extension,
+          commit: '1'.repeat(40),
+          files: [{ path: 'SKILL.md', content: Buffer.from(text).toString('base64') }],
+        },
+      };
+      const known = req.headers.authorization === 'Bearer agk_bob' && answers[pathname];
+      res
+        .writeHead(known ? 200 : 401, { 'content-type': 'application/json' })
+        .end(JSON.stringify(known || {}));
+    });
+    await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
+    try {
+      const { call, env, project } = await setup();
+      env.AHUB_DEFAULT_REGISTRY = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+      const signedOut = await call('package_info', { package: `invoices@${space}` });
+      expect(signedOut.error.code).toBe('AUTH_REQUIRED');
+      expect(signedOut.text).toMatch(/npx -y @agenteca\/cli login.*Do not run it yourself/);
+
+      const { bin, binArgs = [] } = defaultClientOptions(env);
+      await new Promise<void>((resolve, reject) => {
+        const login = execFile(bin!, [...binArgs, 'login', '--with-token'], { env }, (e) =>
+          e ? reject(e) : resolve(),
+        );
+        login.stdin!.end('agk_bob\n');
+      });
+      const found = await call('catalog_search');
+      expect(found.text).toContain(`Install: \`invoices@${space}\``);
+      expect(found.text).toContain('From the user\'s private space "Acme"');
+      expect(found.text).toContain('1 other package(s) match and are not listed');
+      expect(found.text).not.toContain('demo-pack');
+
+      const refused = await call('package_install', {
+        packages: ['acme/demo-pack@v1.0.0'],
+        tools: ['claude'],
+      });
+      expect(refused.error.code).toBe('NOT_ACCEPTED');
+      expect(refused.text).toContain('Do not work around it');
+      expect((await call('package_info', { package: 'acme/demo-pack@v1.0.0' })).text).toContain(
+        'it cannot be installed',
+      );
+
+      const args = { packages: [`invoices@${space}`], tools: ['claude'] };
+      const plan = await call('package_install', args);
+      expect(plan.isError, plan.text).toBe(false);
+      expect((await call('package_install', { ...args, planHash: plan.data.planHash })).isError).toBe(false);
+      expect(await listTree(project)).toContain('.claude/skills/invoices/SKILL.md');
+    } finally {
+      await new Promise((resolve) => http.close(resolve));
     }
   });
 });

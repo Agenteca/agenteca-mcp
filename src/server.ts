@@ -3,7 +3,9 @@ import {
   type AhubClientOptions,
   type ChangeData,
   type Envelope,
+  type ErrorCode,
   type SearchResultData,
+  type SpaceLimitData,
   type Tool,
 } from '@agenteca/cli/client';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -74,11 +76,20 @@ type Result = {
   isError?: boolean;
 };
 
+/** What a model has to do about an error, and what it must not. */
+const ADVICE: Partial<Record<ErrorCode, string>> = {
+  AUTH_REQUIRED:
+    'Ask the user to sign in: "npx -y @agenteca/cli login" in a terminal shows a code to enter on GitHub (or Settings, then Sign in, in the Agenteca app). Do not run it yourself.',
+  NOT_ACCEPTED:
+    "This is a rule of the user's organization. Do not work around it: no other address, no clone, no copy of the files. An administrator of the private space can accept the package.",
+};
+
 function failure(envelope: Envelope<unknown>): Result {
   const e = envelope.error!;
+  const advice = ADVICE[e.code];
   return {
     isError: true,
-    content: [{ type: 'text', text: `Error ${e.code}: ${e.message}` }],
+    content: [{ type: 'text', text: `Error ${e.code}: ${e.message}${advice ? `\n${advice}` : ''}` }],
     structuredContent: { error: e, data: envelope.data ?? null },
   };
 }
@@ -185,9 +196,20 @@ export function searchCard(r: SearchResultData): string {
     .join(' · ');
   const lines = [head];
   if (r.description) lines.push(r.description);
-  lines.push(`Install: \`${r.name}@${r.registry}\`${r.webUrl ? ` · Page: ${r.webUrl}` : ''}`);
+  if (r.space) lines.push(`From the user's private space "${r.space.name}"`);
+  lines.push(
+    `Install: \`${r.reference ?? `${r.name}@${r.registry}`}\`${r.webUrl ? ` · Page: ${r.webUrl}` : ''}`,
+  );
   return lines.join('\n');
 }
+
+/** What the private spaces of the user let them install, in one line for each. */
+const describeLimits = (limits: SpaceLimitData[] | undefined, hidden = 0): string[] =>
+  (limits ?? []).map((l) =>
+    l.rule === 'nothing'
+      ? `The user's private space "${l.name}" lets them install only its own extensions: the public catalog is not searched.`
+      : `The user's private space "${l.name}" lets them install only what it has accepted${hidden > 0 ? `: ${hidden} other package(s) match and are not listed` : ''}.`,
+  );
 
 export function createServer(options: ServerOptions = {}): McpServer {
   const clientOptions = options.client ?? defaultClientOptions();
@@ -240,8 +262,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
     });
     if (!env.ok) return failure(env);
     const results = env.data!.results;
-    const text = results.length === 0 ? 'No package found.' : results.map((r) => searchCard(r)).join('\n\n');
-    return success(text, env);
+    const cards = results.length === 0 ? ['No package found.'] : results.map((r) => searchCard(r));
+    return success([...cards, ...describeLimits(env.data!.limits, env.data!.hidden)].join('\n\n'), env);
   };
 
   server.registerTool(
@@ -266,14 +288,17 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Search the catalog',
       description:
-        'Searches the Agenteca catalog (the official catalog, plus any registry the user added) for agent packages. With no term, lists the whole catalog. Each result gives the name to install (name@registry) and, for catalogs that have one, the web page of the package.',
+        'Searches the Agenteca catalog (the official catalog, the private spaces of the user, plus any registry they added) for agent packages. With no term, lists the whole catalog. Each result gives the name to install and, for catalogs that have one, the web page of the package.',
       inputSchema: {
         query: z
           .string()
           .default('')
           .describe('Words to look for in the name, the description and the tags.'),
         tool: toolEnum.optional().describe('Keep only the packages compatible with this tool.'),
-        registry: z.string().optional().describe('Limit the search to one registry.'),
+        registry: z
+          .string()
+          .optional()
+          .describe('Limit the search to one registry, or to one private space.'),
         projectDir,
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -288,7 +313,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'Shows the content of a package without installing it: primitives, MCP servers, files and the result of the security scan.',
       inputSchema: {
-        package: z.string().min(1).describe('owner/repo[@tag|#ref], git URL, local path, or name@registry.'),
+        package: z
+          .string()
+          .min(1)
+          .describe(
+            'owner/repo[@tag|#ref], git URL, local path, name@registry, or name@space for an extension of a private space.',
+          ),
         includeFiles: z.boolean().default(false).describe('Include the text of the files.'),
         projectDir,
       },
@@ -304,6 +334,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
         `${d.name}${d.version ? ` ${d.version}` : ''} (${d.identity})`,
         d.title ?? '',
         d.description ?? '',
+        d.space ? `From the user's private space "${d.space.name}"` : '',
+        ...(d.refused
+          ? [...describeLimits([d.refused]), 'This package is not accepted: it cannot be installed.']
+          : []),
         `Skills: ${c.skills.join(', ') || '—'} · Agents: ${c.agents.join(', ') || '—'} · Commands: ${c.commands.join(', ') || '—'} · Hooks: ${c.hooks.join(', ') || '—'} · MCP servers: ${c.mcpServers.join(', ') || '—'}`,
         `Scan: ${d.scan.summary.critical} critical, ${d.scan.summary.warning} warning(s)${d.scan.blocked ? ' — installation refused by default' : ''}`,
         ...d.files.map((f) =>
@@ -356,7 +390,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
         rows.length === 0
           ? 'All packages are up to date.'
           : rows
-              .map((p) => `${p.name}: installed ${p.current}, wanted ${p.wanted}, latest ${p.latest}`)
+              .map(
+                (p) =>
+                  `${p.name}: installed ${p.current}, wanted ${p.wanted}, latest ${p.latest}${p.refused ? ` — not updated: the user's private space "${p.refused.name}" does not accept it` : ''}`,
+              )
               .join('\n'),
         env,
       );
@@ -436,7 +473,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
         packages: z
           .array(z.string().min(1))
           .min(1)
-          .describe('owner/repo[@tag|#ref], git URL, local path, or name@registry.'),
+          .describe(
+            'owner/repo[@tag|#ref], git URL, local path, name@registry, or name@space for an extension of a private space.',
+          ),
         ...changeInput,
       },
       annotations: { destructiveHint: false, openWorldHint: true },
@@ -513,19 +552,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         ...(args.tags ? { tags: args.tags } : {}),
         dryRun: !args.confirm,
       });
-      if (!env.ok) {
-        if (env.error?.code === 'AUTH_REQUIRED') {
-          const r = failure(env);
-          r.content = [
-            {
-              type: 'text',
-              text: `${env.error.message}\nAsk the user to run "ahub login" in a terminal: it shows a code to enter on GitHub. Do not run it yourself.`,
-            },
-          ];
-          return r;
-        }
-        return failure(env);
-      }
+      if (!env.ok) return failure(env);
       const d = env.data!;
       const c = d.contents;
       const contents = (Object.entries(c) as Array<[string, number]>)

@@ -39,7 +39,7 @@ Tool titles, descriptions and instructions are in English: they are read by mode
 | Tool              | Purpose                                                                                                                  | Writes to disk                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
 | `catalog_browse`  | Opens the catalog for the user to browse (interactive view where the host supports it, see below)                        | No                                       |
-| `catalog_search`  | Searches the official catalog and the registries the user added                                                          | No                                       |
+| `catalog_search`  | Searches the official catalog, the private spaces of the user and the registries they added                              | No                                       |
 | `package_info`    | Shows the content of a package and the result of the scan                                                                | No                                       |
 | `list_installed`  | Installed packages                                                                                                       | No                                       |
 | `list_outdated`   | Available updates                                                                                                        | No                                       |
@@ -60,9 +60,13 @@ Safeguards:
 - **The scan cannot be overridden from here.** The CLI's `--allow-unsafe` option is not exposed: a package with critical content can only be installed by the user, from the command line.
 - **Files edited by hand**: refused by default; the `overwrite` parameter names, one by one, those the user agrees to lose.
 - **Registries are not configured through MCP** (`ahub registry add` stays an action of the user).
-- **Signing in is not done through MCP**: `ahub login` shows a code to enter on GitHub, in a terminal, by the user. `package_publish` previews first and publishes only with `confirm = true`, after the user's agreement.
+- **Signing in is not done through MCP**: `npx -y @agenteca/cli login` shows a code to enter on GitHub, in a terminal, by the user (or Settings, then Sign in, in the Agenteca app). `package_publish` previews first and publishes only with `confirm = true`, after the user's agreement.
 
 A limit to know: nothing technically forces the model to show the plan before calling the tool again with the `planHash`. The server's instructions ask it to, and the calling tool usually asks for the user's approval on every call, but it is that approval, on the client side, that counts.
+
+## Private spaces
+
+When the user is signed in with an account that is in a private space, the tools find and install the extensions this space shows them, with the rights they have at that moment. If the space limits what comes from the public catalog, the search lists only what it accepts, an installation of anything else is refused (`NOT_ACCEPTED`), and the answer tells the model not to work around it.
 
 ## The catalog in the conversation (MCP Apps)
 

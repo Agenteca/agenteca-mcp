@@ -254,4 +254,56 @@ describe('catalog app in a host', () => {
     h.click('See on Agenteca ↗');
     expect(h.lastRequest('ui/open-link').params).toEqual({ url: 'https://agenteca.example/packages/1' });
   });
+
+  it('names an extension of a private space by its reference, and does not install what the space refuses', async () => {
+    const h = host();
+    h.answer('ui/initialize', { hostContext: { locale: 'en' } });
+    await h.tick();
+    const [demo] = CATALOG.structuredContent.data.results;
+    const reference = 'space:acme-1a2b3c4d/12';
+    const result = (data: object) => ({ structuredContent: { data } });
+    h.deliver({
+      jsonrpc: '2.0',
+      method: 'ui/notifications/tool-result',
+      params: result({
+        query: '',
+        results: [
+          { ...demo, registry: 'acme-1a2b3c4d', reference, space: { slug: 'acme-1a2b3c4d', name: 'Acme' } },
+        ],
+        limits: [{ space: 'acme-1a2b3c4d', name: 'Acme', rule: 'accepted' }],
+        hidden: 7,
+      }),
+    });
+    expect(h.text()).toContain('Private space “Acme”');
+    expect(h.text()).toContain('only the extensions it has accepted. Not shown: 7.');
+    h.click('Install');
+    expect(h.lastRequest('tools/call').params.arguments).toEqual({ packages: [reference] });
+    h.answer('tools/call', {
+      isError: true,
+      structuredContent: { error: { code: 'NOT_ACCEPTED', message: 'Not accepted by Acme' } },
+      content: [{ type: 'text', text: 'Error NOT_ACCEPTED' }],
+    });
+    await h.tick();
+    expect(h.text()).toContain('Not accepted by Acme');
+
+    const contents = { skills: [], agents: [], commands: [], instructions: [], hooks: [], mcpServers: [] };
+    h.deliver({
+      jsonrpc: '2.0',
+      method: 'ui/notifications/tool-result',
+      params: result({
+        name: 'demo',
+        dep: 'acme/demo',
+        contents,
+        mcpServers: [],
+        scan: { blocked: false, summary: {}, findings: [] },
+        files: [],
+        refused: { space: 'acme-1a2b3c4d', name: 'Acme', rule: 'accepted' },
+      }),
+    });
+    expect(h.text()).toContain('An administrator of the space can accept it.');
+    const install = [...h.window.document.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Install',
+    )!;
+    expect(install.disabled).toBe(true);
+  });
 });
