@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Added
+
+- The local server finds the extensions of the site that a company has for itself, once the user is signed in there with `ahub login <address>`, and says so when a sign-in is needed.
+
 ## [0.11.0] - 2026-12-28
 
 ### Added
