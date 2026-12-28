@@ -5,9 +5,15 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
 ### Added
 
 - Private spaces of companies: the search, the pages and the installation include the extensions that a space shows to the user, and follow what it lets them install from the public catalog, in the text of the tools and in the interactive view.
+
+### Fixed
+
+- The plan of a removal gives the name of the package, not only its address.
 
 ## [0.10.1] - 2026-12-27
 

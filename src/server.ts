@@ -15,7 +15,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.10.1';
+export const SERVER_VERSION = '0.11.0';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension
@@ -116,7 +116,9 @@ export function describePlan(plan: ChangeData): string {
         `Package ${p.change === 'added' ? 'added' : 'updated'}: ${p.name} ${p.resolvedTag ?? p.version ?? ''} (${p.identity})`,
       );
   }
-  for (const id of plan.removedPackages) lines.push(`Package removed: ${id}`);
+  plan.removedPackages.forEach((id, i) =>
+    lines.push(`Package removed: ${plan.removedNames?.[i] ? `${plan.removedNames[i]} (${id})` : id}`),
+  );
   const written = plan.files.filter((f) => f.action !== 'unchanged');
   if (written.length > 0) {
     lines.push(

@@ -189,6 +189,7 @@ describe('serveur MCP Agenteca', () => {
     expect((await call('list_outdated')).text).toBe('All packages are up to date.');
 
     const removal = await call('package_remove', { packages: ['demo-pack'] });
+    expect(removal.text).toContain('Package removed: demo-pack (');
     expect(removal.text).toContain('- .claude/skills/review/SKILL.md');
     await call('package_remove', { packages: ['demo-pack'], planHash: removal.data.planHash });
     expect(await listTree(project)).toEqual(['apm.lock.yaml', 'apm.yml']);
