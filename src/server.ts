@@ -15,7 +15,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.11.0';
+export const SERVER_VERSION = '0.12.0';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension
