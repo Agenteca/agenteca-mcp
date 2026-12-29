@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-29
+
 ### Changed
 
 - An error also passes on the notices of `ahub`, such as the one about what it counts, which it says once.
