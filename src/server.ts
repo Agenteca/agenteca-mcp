@@ -87,10 +87,17 @@ const ADVICE: Partial<Record<ErrorCode, string>> = {
 function failure(envelope: Envelope<unknown>): Result {
   const e = envelope.error!;
   const advice = ADVICE[e.code];
+  // Said once by ahub, whether it installed or failed: what it counts, and how to turn it off.
+  const notes = envelope.warnings.filter((w) => w.code.endsWith('_NOTICE')).map((w) => `Note: ${w.message}`);
   return {
     isError: true,
-    content: [{ type: 'text', text: `Error ${e.code}: ${e.message}${advice ? `\n${advice}` : ''}` }],
-    structuredContent: { error: e, data: envelope.data ?? null },
+    content: [
+      {
+        type: 'text',
+        text: [`Error ${e.code}: ${e.message}`, ...(advice ? [advice] : []), ...notes].join('\n'),
+      },
+    ],
+    structuredContent: { error: e, data: envelope.data ?? null, warnings: envelope.warnings },
   };
 }
 

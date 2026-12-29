@@ -315,6 +315,30 @@ describe('serveur MCP Agenteca', () => {
     expect(invalid.isError).toBe(true);
   });
 
+  it('passes on with an error what ahub says once to the user', async () => {
+    const { home, project, env } = await setup();
+    const envelope = {
+      ...{ schemaVersion: '1.10', command: 'add', ok: false, data: null },
+      error: { code: 'RESOLUTION_FAILED', message: 'no answer' },
+      warnings: [{ code: 'INSTALL_COUNT_NOTICE', message: 'Agenteca counts what fails.' }],
+    };
+    const script = path.join(home, 'ahub.cjs');
+    await writeFile(
+      script,
+      `process.stdout.write(${JSON.stringify(JSON.stringify(envelope))}); process.exitCode = 1;`,
+    );
+    const options = { ...defaultClientOptions(env), bin: process.execPath, binArgs: [script] };
+    const server = createServer({ client: options, projectDir: project });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'test', version: '0.0.0' });
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+    const answer = await client.callTool({ name: 'package_install', arguments: { packages: ['x@y'] } });
+    expect(answer.isError).toBe(true);
+    expect(answer.content).toEqual([
+      { type: 'text', text: 'Error RESOLUTION_FAILED: no answer\nNote: Agenteca counts what fails.' },
+    ]);
+  });
+
   it('works through the real binary over stdio', async () => {
     const { env, project } = await setup();
     const bin = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
