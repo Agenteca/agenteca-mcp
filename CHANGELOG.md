@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-29
+
 ### Added
 
 - When a sign-in is needed, the advice also says how to do it with the Google or Microsoft account that a company gives.

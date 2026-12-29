@@ -1,6 +1,6 @@
 {
   "name": "@agenteca/mcp",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Agenteca MCP server: search, read, install, update and remove agent packages from any MCP-compatible tool.",
   "license": "Apache-2.0",
   "author": "Agenteca <agenteca@proton.me>",
@@ -57,7 +57,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agenteca/cli": "^0.12.0",
+    "@agenteca/cli": "^0.13.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
