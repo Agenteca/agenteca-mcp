@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Added
+
+- When a sign-in is needed, the advice also says how to do it with the Google or Microsoft account that a company gives.
+
 ## [0.12.0] - 2026-12-28
 
 ### Added

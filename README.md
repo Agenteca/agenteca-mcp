@@ -60,7 +60,7 @@ Safeguards:
 - **The scan cannot be overridden from here.** The CLI's `--allow-unsafe` option is not exposed: a package with critical content can only be installed by the user, from the command line.
 - **Files edited by hand**: refused by default; the `overwrite` parameter names, one by one, those the user agrees to lose.
 - **Registries are not configured through MCP** (`ahub registry add` stays an action of the user).
-- **Signing in is not done through MCP**: `npx -y @agenteca/cli login` shows a code to enter on GitHub, in a terminal, by the user (with the address of the site of their company at the end, if it has its own) (or Settings, then Sign in, in the Agenteca app). `package_publish` previews first and publishes only with `confirm = true`, after the user's agreement.
+- **Signing in is not done through MCP**: `npx -y @agenteca/cli login` shows a code to enter on GitHub, in a terminal, by the user (with `--work` for the Google or Microsoft account that their company gives them, or with the address of the site of their company at the end, if it has its own) (or Settings, then Sign in, in the Agenteca app). `package_publish` previews first and publishes only with `confirm = true`, after the user's agreement.
 
 A limit to know: nothing technically forces the model to show the plan before calling the tool again with the `planHash`. The server's instructions ask it to, and the calling tool usually asks for the user's approval on every call, but it is that approval, on the client side, that counts.
 
