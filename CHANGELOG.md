@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-30
+
 ### Changed
 
 - When git is not installed, the answer says so, where to get it, and that the assistant has to be restarted.
