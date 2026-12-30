@@ -16,12 +16,18 @@ To search the catalog from a chat without installing anything, connect your clie
 
 ## Configuration
 
-stdio transport. Example for a `.mcp.json` file:
+stdio transport. It needs Node.js 22 or later, and Git to install packages. In Claude Code:
+
+```bash
+claude mcp add agenteca -- npx -y @agenteca/mcp
+```
+
+For a client that reads a `.mcp.json` file:
 
 ```json
 {
   "mcpServers": {
-    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp@0.10.1"] }
+    "agenteca": { "command": "npx", "args": ["-y", "@agenteca/mcp"] }
   }
 }
 ```

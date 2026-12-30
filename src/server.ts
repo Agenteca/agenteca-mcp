@@ -80,6 +80,8 @@ type Result = {
 const ADVICE: Partial<Record<ErrorCode, string>> = {
   AUTH_REQUIRED:
     'Ask the user to sign in: "npx -y @agenteca/cli login" in a terminal shows a code to enter on GitHub (or Settings, then Sign in, in the Agenteca app). With a Google or Microsoft account of their company, they add --work to the command, or choose “Sign in with my work account” in the app. If their company has its own Agenteca site, its address goes at the end of the command, or in that same screen. Do not run it yourself.',
+  GIT_MISSING:
+    'Ask the user to install Git from https://git-scm.com/downloads, then to restart this assistant, which finds it only at its next start. Searching and reading packages work without it. Do not install it yourself.',
   NOT_ACCEPTED:
     "This is a rule of the user's organization. Do not work around it: no other address, no clone, no copy of the files. An administrator of the private space can accept the package.",
 };
