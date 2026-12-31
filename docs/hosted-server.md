@@ -24,16 +24,18 @@ claude mcp add --transport http agenteca https://agenteca.org/mcp
 codex mcp add agenteca --url https://agenteca.org/mcp
 ```
 
+**ChatGPT** Business, Enterprise or Edu, on the web: in Plugins, choose +, then “Add custom MCP server”, with the address `https://agenteca.org/mcp` and “No authentication”.
+
 **Cursor**, in `~/.cursor/mcp.json`:
 
 ```json
 { "mcpServers": { "agenteca": { "url": "https://agenteca.org/mcp" } } }
 ```
 
-**VS Code**, in `.vscode/mcp.json`:
+**VS Code** (Copilot), in `.mcp.json` at the root of the project:
 
 ```json
-{ "servers": { "agenteca": { "type": "http", "url": "https://agenteca.org/mcp" } } }
+{ "mcpServers": { "agenteca": { "type": "http", "url": "https://agenteca.org/mcp", "tools": ["*"] } } }
 ```
 
 **Any other client that supports remote MCP servers**: give it the address `https://agenteca.org/mcp`, with no authentication.
