@@ -91,7 +91,7 @@ Built with `@modelcontextprotocol/sdk` 1.x. SDK 2.x (stateless specification of 
 
 Checked by the tests: an SDK MCP client, in memory and through the binary over stdio. Not checked: actual use inside Claude Code, Codex, Copilot and Cursor.
 
-`server.json` describes the server on the official MCP registry, as `io.github.Agenteca/agenteca-mcp`.
+`server.json` describes the server on the official MCP registry, as `io.github.Agenteca/agenteca-mcp`. `hosted/server.json` describes the [hosted, read-only server](docs/hosted-server.md), as `io.github.Agenteca/agenteca`. Each release publishes both there (`.github/workflows/registry.yml`).
 
 ## Development
 

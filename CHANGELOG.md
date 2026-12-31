@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Added
+
+- The hosted, read-only server of agenteca.org has its own entry on the official MCP registry, `io.github.Agenteca/agenteca`.
+
 ## [0.16.0] - 2026-12-31
 
 ### Added

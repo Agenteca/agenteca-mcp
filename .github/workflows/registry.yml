@@ -1,0 +1,43 @@
+name: MCP registry
+# Lists this version on the official MCP registry (registry.modelcontextprotocol.io) when a tag vX.Y.Z is
+# pushed, once npm serves it, and the hosted server of agenteca.org with it. The registry recognises this
+# repository by a short-lived OIDC token: there is no stored secret. A version already listed is left as it is.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency: mcp-registry
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.59
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Download mcp-publisher and check who signed it
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl --fail --location --silent --show-error --remote-name "$base/$archive"
+          curl --fail --location --silent --show-error --remote-name "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          mkdir "$RUNNER_TEMP/bin"
+          tar xzf "$archive" -C "$RUNNER_TEMP/bin" mcp-publisher
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: mcp-publisher validate server.json
+      - run: mcp-publisher validate hosted/server.json
+      - name: Wait for npm to serve this version
+        run: mcp-publisher wait-for-npm --timeout=10m server.json
+      - run: mcp-publisher login github-oidc
+      - run: mcp-publisher publish --skip-existing server.json
+      - run: mcp-publisher publish --skip-existing hosted/server.json

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Agenteca/agenteca",
+  "title": "Agenteca",
+  "description": "Search a catalog of skills, agents and MCP servers for 16 AI assistants. Read-only, no sign-in.",
+  "websiteUrl": "https://agenteca.org/mcp",
+  "repository": {
+    "url": "https://github.com/Agenteca/agenteca-server",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://agenteca.org/mcp"
+    }
+  ]
+}
