@@ -10,12 +10,30 @@ This is not the local server of this repository (`@agenteca/mcp`), which also in
 
 ## Connect it
 
-**Claude** (web and desktop): in the connector settings, add a custom connector with the address `https://agenteca.org/mcp`.
+**Claude** (web and desktop): add it from the [connector directory](https://claude.ai/directory/agenteca), or add a custom connector with the address `https://agenteca.org/mcp` in the connector settings.
 
 **Claude Code**:
 
 ```bash
 claude mcp add --transport http agenteca https://agenteca.org/mcp
+```
+
+**Codex**:
+
+```bash
+codex mcp add agenteca --url https://agenteca.org/mcp
+```
+
+**Cursor**, in `~/.cursor/mcp.json`:
+
+```json
+{ "mcpServers": { "agenteca": { "url": "https://agenteca.org/mcp" } } }
+```
+
+**VS Code**, in `.vscode/mcp.json`:
+
+```json
+{ "servers": { "agenteca": { "type": "http", "url": "https://agenteca.org/mcp" } } }
 ```
 
 **Any other client that supports remote MCP servers**: give it the address `https://agenteca.org/mcp`, with no authentication.
@@ -52,15 +70,15 @@ The server receives the words your assistant searches for and the names of the p
 
 ## Troubleshooting
 
-| What you see                                                                     | What to do                                                                                                |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| “Not Acceptable: Client must accept text/event-stream” when you open the address | The address is for an MCP client, not for a browser. Add it to your assistant as described above          |
-| The client asks for a sign-in                                                    | The server has none. Choose “no authentication” and remove any key or header you added                    |
-| `No package "…" in the catalog`                                                  | The name must be exact: search first, then ask for the name that the search gives                         |
-| `No package found.`                                                              | Use fewer words, or ask for the list of uses. You can also search on [agenteca.org](https://agenteca.org) |
-| `TOO_MANY_REQUESTS`                                                              | Too many requests came from your network at once. The message says how many seconds to wait               |
-| “The catalog could not be read; try again later.”                                | The catalog is unavailable for a moment. If it lasts, write to us                                         |
-| The packs appear as text, with no interactive view                               | Your client does not support MCP Apps. The text holds the same information                                |
+| What you see                                       | What to do                                                                                                                   |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A web page when you open the address in a browser  | Expected: the address is for an MCP client, and a browser gets this explanation. Add it to your assistant as described above |
+| The client asks for a sign-in                      | The server has none. Choose “no authentication” and remove any key or header you added                                       |
+| `No package "…" in the catalog`                    | The name must be exact: search first, then ask for the name that the search gives                                            |
+| `No package found.`                                | Use fewer words, or ask for the list of uses. You can also search on [agenteca.org](https://agenteca.org)                    |
+| `TOO_MANY_REQUESTS`                                | Too many requests came from your network at once. The message says how many seconds to wait                                  |
+| “The catalog could not be read; try again later.”  | The catalog is unavailable for a moment. If it lasts, write to us                                                            |
+| The packs appear as text, with no interactive view | Your client does not support MCP Apps. The text holds the same information                                                   |
 
 ## Contact
 
