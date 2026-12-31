@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-31
+
+### Changed
+
+- With `ahub` 0.15.0: the plan says in plain words what will not be installed, such as the hooks that start a script of the package. The workflows of a plugin are installed for Claude Code, and its texts call its own skills, agents and commands by the name that they have once installed.
+
 ## [0.14.1] - 2026-12-30
 
 ### Changed
