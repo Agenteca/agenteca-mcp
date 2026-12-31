@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-31
+
+### Security
+
+- An automation (hook) of an extension that is written in two parts, a program and its arguments, is no longer installed without its arguments (`ahub` 0.15.1): `bash` alone runs what the assistant sends it, your words included. In the catalog, `mercadopago` and `stripe` were concerned. The next update of a project takes these automations out.
+
 ## [0.15.0] - 2026-12-31
 
 ### Changed
