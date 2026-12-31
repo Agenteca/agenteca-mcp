@@ -35,7 +35,7 @@ codex mcp add agenteca --url https://agenteca.org/mcp
 **VS Code** (Copilot), in `.mcp.json` at the root of the project:
 
 ```json
-{ "mcpServers": { "agenteca": { "type": "http", "url": "https://agenteca.org/mcp", "tools": ["*"] } } }
+{ "mcpServers": { "agenteca": { "type": "http", "url": "https://agenteca.org/mcp" } } }
 ```
 
 **Any other client that supports remote MCP servers**: give it the address `https://agenteca.org/mcp`, with no authentication.
