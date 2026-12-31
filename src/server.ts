@@ -15,7 +15,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.15.1';
+export const SERVER_VERSION = '0.16.0';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension
@@ -471,7 +471,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
     const env = await client.apply(kind, packages, args.planHash, opts);
     if (!env.ok) return failure(env);
     const r = env.data!.result!;
-    return success(`Applied: ${r.written.length} file(s) written, ${r.removed.length} removed.`, env);
+    const { examples } = env.data!;
+    const next = examples?.length
+      ? `\nThe user can now start a new conversation and ask, for example: ${examples.map((e) => `"${e}"`).join(' · ')}`
+      : '';
+    return success(`Applied: ${r.written.length} file(s) written, ${r.removed.length} removed.${next}`, env);
   };
 
   server.registerTool(

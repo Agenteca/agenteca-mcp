@@ -72,7 +72,7 @@ const DEMO = {
   }),
 };
 
-async function setup(files: Record<string, string> = DEMO) {
+async function setup(files: Record<string, string> = DEMO, catalog = '') {
   const repo = await gitRepo(files, 'v1.0.0');
   const project = await tmp('agenteca-mcp-project-');
   const home = await tmp('agenteca-mcp-home-');
@@ -82,7 +82,7 @@ async function setup(files: Record<string, string> = DEMO) {
     AHUB_CACHE_DIR: path.join(home, 'cache'),
     AHUB_GIT_MIRRORS: JSON.stringify({ 'github.com/acme/demo-pack': repo }),
     // No network in tests: the official catalog is off.
-    AHUB_DEFAULT_REGISTRY: '',
+    AHUB_DEFAULT_REGISTRY: catalog,
   };
   const server = createServer({ client: defaultClientOptions(env), projectDir: project });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -193,6 +193,25 @@ describe('serveur MCP Agenteca', () => {
     expect(removal.text).toContain('- .claude/skills/review/SKILL.md');
     await call('package_remove', { packages: ['demo-pack'], planHash: removal.data.planHash });
     expect(await listTree(project)).toEqual(['apm.lock.yaml', 'apm.yml']);
+  });
+
+  it('says what to ask once an extension of the catalog is installed', async () => {
+    const catalog = createHttpServer((req, res) => {
+      const item = { id: 1, name: 'demo-pack', source: 'acme/demo-pack#v1.0.0', examples: ['Review this.'] };
+      res.statusCode = req.url?.startsWith('/api/v1/packages?') ? 200 : 404;
+      res.end(res.statusCode === 200 ? JSON.stringify({ items: [item] }) : '{}');
+    });
+    await new Promise<void>((done) => catalog.listen(0, '127.0.0.1', done));
+    try {
+      const { call } = await setup(DEMO, `http://127.0.0.1:${(catalog.address() as AddressInfo).port}`);
+      const args = { packages: ['demo-pack@agenteca'], tools: ['claude'] };
+      const plan = await call('package_install', args);
+      expect(plan.text).not.toContain('Review this.');
+      const done = await call('package_install', { ...args, planHash: plan.data.planHash });
+      expect(done.text).toContain('start a new conversation and ask, for example: "Review this."');
+    } finally {
+      catalog.close();
+    }
   });
 
   it('names the tools a plan is for, not every tool of the project', async () => {

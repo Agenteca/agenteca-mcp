@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-31
+
+### Added
+
+- Once an extension of the catalog is installed, the answer gives an example of what you can now ask, in your language.
+
 ## [0.15.1] - 2026-12-31
 
 ### Security
