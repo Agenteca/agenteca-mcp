@@ -87,7 +87,7 @@ Checked by the tests: the declaration of the resource and of the links, and the 
 
 ## SDK and protocol
 
-Built with `@modelcontextprotocol/sdk` 1.x. SDK 2.x (stateless specification of 28 July 2026) was not chosen: its compatibility with the clients of the four tools has not been checked. The 1.x branch is only maintained until early 2027: the migration has to be planned.
+Built with `@modelcontextprotocol/sdk` 1.x. SDK 2.x (stateless specification of 28 July 2026) was not chosen: its compatibility with the assistants it serves has not been checked. The 1.x branch is only maintained until early 2027: the migration has to be planned.
 
 Checked by the tests: an SDK MCP client, in memory and through the binary over stdio. Not checked: actual use inside Claude Code, Codex, Copilot and Cursor.
 
