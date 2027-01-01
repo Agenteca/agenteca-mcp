@@ -15,7 +15,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.19.2';
+export const SERVER_VERSION = '0.19.3';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension
@@ -276,7 +276,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
     });
     if (!env.ok) return failure(env);
     const results = env.data!.results;
-    const cards = results.length === 0 ? ['No package found.'] : results.map((r) => searchCard(r));
+    // Nothing was found because nothing could be read: the assistant must not conclude that nothing exists.
+    const none =
+      env.data!.failures.length > 0
+        ? 'The catalog cannot be read right now: this is not a search without result. Check the internet connection, or try again in a moment.'
+        : 'No package found.';
+    const cards = results.length === 0 ? [none] : results.map((r) => searchCard(r));
     return success([...cards, ...describeLimits(env.data!.limits, env.data!.hidden)].join('\n\n'), env);
   };
 

@@ -5,9 +5,15 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.19.3] - 2027-01-01
+
 ### Changed
 
 - The description and the keywords on npm name what is installed: skills, subagents, commands, hooks and MCP servers.
+
+### Fixed
+
+- With `ahub` 0.19.3: a catalog that is down is said so within 15 seconds, no longer as a search without result.
 
 ## [0.19.2] - 2027-01-01
 

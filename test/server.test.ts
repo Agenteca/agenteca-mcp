@@ -312,6 +312,24 @@ describe('serveur MCP Agenteca', () => {
     expect(existsSync(path.join(project, '.claude/skills/review/SKILL.md'))).toBe(false);
   });
 
+  it('a catalog that is down is not taken for a search without result', async () => {
+    const overloaded = createHttpServer((_, res) => {
+      res.writeHead(503);
+      res.end();
+    });
+    await new Promise<void>((done) => overloaded.listen(0, '127.0.0.1', done));
+    try {
+      const { port } = overloaded.address() as AddressInfo;
+      const { call } = await setup(DEMO, `http://127.0.0.1:${port}`);
+      const down = await call('catalog_search', { query: 'pdf' });
+      expect(down.text).toContain('The catalog cannot be read right now');
+      expect(down.text).not.toContain('No package found');
+      expect(down.text).toContain('503');
+    } finally {
+      overloaded.close();
+    }
+  });
+
   it('searches a registry and reports errors with their code', async () => {
     const { call, env, project } = await setup();
     const catalog = await tmp('agenteca-mcp-catalog-');
