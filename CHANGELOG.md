@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-01
+
+### Added
+
+- With `ahub` 0.17.0. The security check blocks what sends your passwords or access keys to the internet, and an order to hide something from you right next to a dangerous one. Until now these only gave warnings. None of the 391 extensions of the public catalog is concerned.
+
+### Fixed
+
+- What was said about an extension when it was installed is no longer said again each time another one is.
+
 ## [0.16.1] - 2027-01-01
 
 ### Fixed
