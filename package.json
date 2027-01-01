@@ -1,7 +1,7 @@
 {
   "name": "@agenteca/mcp",
   "version": "0.19.2",
-  "description": "Agenteca MCP server: search, read, install, update and remove agent packages from any MCP-compatible tool.",
+  "description": "Agenteca MCP server: search, read, install, update and remove agent skills, subagents, hooks and MCP servers from your AI assistant, in 16 coding tools.",
   "license": "Apache-2.0",
   "author": "Agenteca <agenteca@proton.me>",
   "homepage": "https://agenteca.org",
@@ -18,7 +18,18 @@
     "claude-code",
     "codex",
     "github-copilot",
-    "cursor"
+    "cursor",
+    "claude-skills",
+    "claude-code-skills",
+    "claude-code-plugins",
+    "skills",
+    "skill-manager",
+    "skills-cli",
+    "subagents",
+    "mcp-servers",
+    "hooks",
+    "gemini-cli",
+    "opencode"
   ],
   "type": "module",
   "engines": {
