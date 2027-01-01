@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.20.1] - 2027-01-01
+
+### Changed
+
+- Uses `ahub` 0.20.1.
+
 ## [0.20.0] - 2027-01-01
 
 ### Changed
