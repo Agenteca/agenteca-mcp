@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.19.1] - 2027-01-01
+
+### Changed
+
+- With `ahub` 0.19.1: a package that the catalog withdrew is named when you add or update something, and an online service that needs the address of your own server says so. Some services whose address only Claude Code could read (PostHog, for example) now work in the other assistants.
+
 ## [0.19.0] - 2027-01-01
 
 ### Added
