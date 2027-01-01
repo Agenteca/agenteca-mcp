@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.18.0] - 2027-01-01
+
+### Added
+
+- The tool `agent-skills`, with `ahub` 0.18.0: any other assistant that reads the shared folder `.agents/skills` (Windsurf, Kiro, Zed, Cline, Goose, Roo Code…) gets the skills, and the agents and commands turned into skills.
+
 ## [0.17.0] - 2027-01-01
 
 ### Added

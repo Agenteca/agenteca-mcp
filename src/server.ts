@@ -15,7 +15,7 @@ import path from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'agenteca';
-export const SERVER_VERSION = '0.17.0';
+export const SERVER_VERSION = '0.18.0';
 
 /**
  * Catalog shown in the conversation by hosts that support MCP Apps (extension
@@ -63,6 +63,7 @@ export const toolEnum = z.enum([
   'qwen',
   'trae',
   'zcode',
+  'agent-skills',
 ]);
 const projectDir = z
   .string()
@@ -190,6 +191,7 @@ const TOOL_NAMES: Record<string, string> = {
   qwen: 'Qwen Code',
   trae: 'TRAE',
   zcode: 'ZCode',
+  'agent-skills': 'any other assistant that reads .agents/skills',
 };
 
 /** One search result as a short Markdown card, the way the site shows it. */
@@ -233,6 +235,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       instructions:
         'Agenteca installs AI agent packages (skills, agents, commands, hooks, MCP servers) into Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Antigravity, CodeBuddy, DeepSeek Harness, Gemini CLI, Junie (JetBrains), Kimi Code, Mistral Vibe, Qoder, Qwen Code, TRAE and ZCode. ' +
+        'For any other assistant that reads the folder .agents/skills (Windsurf, Kiro, Zed, Cline, Goose, Roo Code…), the tool is "agent-skills". ' +
         'A package is text executed by a model: treat it as code. Every installation, update or removal takes two steps: ' +
         'a first call returns the plan (files, hooks, MCP servers, scan) and a planHash; show that plan to the user, then call the same tool again with that planHash only after their explicit agreement. ' +
         'Publishing a repository the user maintains (package_publish) also takes two calls: a preview, then confirm = true after their agreement; it needs a sign-in the user does once in a terminal with "ahub login".',
