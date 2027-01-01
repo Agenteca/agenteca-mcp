@@ -1,6 +1,6 @@
 {
   "name": "@agenteca/mcp",
-  "version": "0.19.3",
+  "version": "0.20.0",
   "description": "Agenteca MCP server: search, read, install, update and remove agent skills, subagents, hooks and MCP servers from your AI assistant, in 16 coding tools.",
   "license": "Apache-2.0",
   "author": "Agenteca <agenteca@proton.me>",
@@ -68,7 +68,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@agenteca/cli": "0.19.3",
+    "@agenteca/cli": "0.20.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
