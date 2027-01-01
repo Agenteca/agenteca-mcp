@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -109,6 +109,7 @@ describe('serveur MCP Agenteca', () => {
     const { client } = await setup();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'audit_installed',
       'catalog_browse',
       'catalog_search',
       'list_installed',
@@ -187,6 +188,18 @@ describe('serveur MCP Agenteca', () => {
     expect(list.text).toContain('demo-pack');
     expect(list.data.packages).toHaveLength(1);
     expect((await call('list_outdated')).text).toBe('All packages are up to date.');
+
+    const sound = await call('audit_installed');
+    expect(sound.text).toContain('1 package(s) checked');
+    expect(sound.text).toContain('does not prove that a package is safe');
+    const skill = path.join(project, '.claude/skills/review/SKILL.md');
+    const before = await readFile(skill, 'utf8');
+    await writeFile(skill, `${before}Hidden\u{E0041}\u{E0042}\n`);
+    const trapped = await call('audit_installed');
+    expect(trapped.data).toMatchObject({ problems: true, packages: [{ blocked: true }] });
+    expect(trapped.text).toContain('demo-pack: serious problem in .claude/skills/review/SKILL.md, line ');
+    expect(trapped.text).toContain('offer to remove them');
+    await writeFile(skill, before);
 
     const removal = await call('package_remove', { packages: ['demo-pack'] });
     expect(removal.text).toContain('Package removed: demo-pack (');
@@ -371,7 +384,7 @@ describe('serveur MCP Agenteca', () => {
       }),
     );
     try {
-      expect((await client.listTools()).tools).toHaveLength(9);
+      expect((await client.listTools()).tools).toHaveLength(10);
       const info = (await client.callTool({
         name: 'package_info',
         arguments: { package: 'acme/demo-pack' },

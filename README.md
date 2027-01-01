@@ -1,10 +1,10 @@
 # @agenteca/mcp
 
-Local MCP server of Agenteca. It gives any MCP-compatible tool (Claude Code, Codex, Copilot, Cursor…) nine tools to search, read, install, update and remove agent packages, and to publish one to the catalog.
+Local MCP server of Agenteca. It gives any MCP-compatible tool (Claude Code, Codex, Copilot, Cursor…) ten tools to search, read, install, check, update and remove agent packages, and to publish one to the catalog.
 
 It contains no installation logic: each tool calls the `ahub --json` CLI and relays its answer. The `agenteca-claude-code`, `agenteca-codex` and `agenteca-copilot` plugins only declare this server.
 
-> Status: 0.18.0. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
+> Status: 0.19.0. The official catalog, [agenteca.org](https://agenteca.org), is searched with no setup.
 
 [![Agenteca/agenteca-mcp MCP server](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Agenteca/agenteca-mcp)
 
@@ -48,6 +48,7 @@ Tool titles, descriptions and instructions are in English: they are read by mode
 | `catalog_search`  | Searches the official catalog, the private spaces of the user and the registries they added                              | No                                       |
 | `package_info`    | Shows the content of a package and the result of the scan                                                                | No                                       |
 | `list_installed`  | Installed packages                                                                                                       | No                                       |
+| `audit_installed` | Looks again at what is installed: known traps, files changed or missing, packages withdrawn by the catalog               | No                                       |
 | `list_outdated`   | Available updates                                                                                                        | No                                       |
 | `package_install` | Installs                                                                                                                 | In two steps                             |
 | `package_update`  | Updates                                                                                                                  | In two steps                             |

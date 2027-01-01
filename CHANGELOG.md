@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.19.0] - 2027-01-01
+
+### Added
+
+- The tool `audit_installed`: ask your assistant to check your extensions. It looks again at what is installed, with `ahub audit` 0.19.0: known traps, files changed or missing, packages withdrawn by the catalog. It changes nothing.
+
+### Fixed
+
+- Adding, updating or removing one package no longer stops on a file that you edited by hand in another one: that file stays as you left it. Until now, `ahub remove pdf` was refused because of a change in `docx`. A new version that would overwrite your change still asks first, and so does a plain `ahub install`.
+
 ## [0.18.0] - 2027-01-01
 
 ### Added
