@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.19.2] - 2027-01-01
+
+### Fixed
+
+- With `ahub` 0.19.2: removing a package removes its MCP servers whatever their name, and a hostile address no longer holds up the server.
+
 ## [0.19.1] - 2027-01-01
 
 ### Changed
