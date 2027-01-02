@@ -5,6 +5,13 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.20.2] - 2027-01-02
+
+### Changed
+
+- Uses `ahub` 0.20.2: the skills of a repository that arranges them otherwise are found, a marketplace of one folder
+  is installed as that folder, and one of several extensions is refused with their addresses.
+
 ## [0.20.1] - 2027-01-01
 
 ### Changed
